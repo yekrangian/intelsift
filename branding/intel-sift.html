@@ -1,0 +1,1066 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intel Sift — Khatam Deep Exploration</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:      #07090A;
+  --bg2:     #0C0F10;
+  --bg3:     #111618;
+  --border:  rgba(255,255,255,0.06);
+  --border2: rgba(255,255,255,0.12);
+  --text:    #EAE0D5;
+  --muted:   rgba(234,224,213,0.42);
+  --dim:     rgba(234,224,213,0.18);
+  --gold:    #E1B944;
+  --teal:    #0B6E6E;
+  --deep:    #2E4057;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  overflow-x: hidden;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 55% 45% at 100% 0%,   rgba(46,64,87,0.2)   0%, transparent 60%),
+    radial-gradient(ellipse 40% 35% at 0%   100%, rgba(11,110,110,0.14) 0%, transparent 55%),
+    radial-gradient(ellipse 30% 30% at 50%  50%,  rgba(26,35,126,0.07) 0%, transparent 60%);
+}
+.wrap { position: relative; z-index: 1; max-width: 1380px; margin: 0 auto; padding: 0 2.5rem; }
+
+/* ── NAV ── */
+.nav {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(7,9,10,0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 0.5px solid var(--border);
+  display: flex; align-items: center;
+  gap: 0; padding: 0 2.5rem;
+  overflow-x: auto;
+}
+.nav-brand {
+  font-family: 'Cinzel', serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--text);
+  padding: 1.1rem 1.5rem 1.1rem 0;
+  border-right: 0.5px solid var(--border);
+  margin-right: 1rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.nav-brand span { color: var(--gold); }
+.nav-tab {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--dim);
+  padding: 1.1rem 1.2rem;
+  cursor: pointer;
+  border-bottom: 1.5px solid transparent;
+  transition: all 0.2s;
+  white-space: nowrap;
+  background: none; border-top: none; border-left: none; border-right: none;
+  user-select: none; flex-shrink: 0;
+}
+.nav-tab:hover  { color: var(--muted); }
+.nav-tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+/* ── SECTIONS ── */
+.section { display: none; padding: 5rem 0; }
+.section.active { display: block; }
+
+/* ── HEADER ── */
+.page-header { margin-bottom: 4rem; }
+.eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.55rem; letter-spacing: 0.38em;
+  color: var(--gold); text-transform: uppercase;
+  display: block; margin-bottom: 1rem; opacity: 0.8;
+}
+.page-header h2 {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(1.8rem, 3.5vw, 3rem);
+  font-weight: 700; letter-spacing: 0.08em;
+  line-height: 1.1; color: var(--text);
+}
+.page-header p {
+  font-size: 1rem; color: var(--muted);
+  font-style: italic; line-height: 1.8;
+  max-width: 560px; margin-top: 0.8rem;
+}
+
+/* ── DIVIDER ── */
+.divider {
+  display: flex; align-items: center; gap: 1.2rem;
+  margin: 3.5rem 0 2rem;
+}
+.divider span {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.52rem; letter-spacing: 0.28em;
+  color: var(--dim); text-transform: uppercase; white-space: nowrap;
+}
+.divider::before, .divider::after {
+  content: ''; flex: 1; height: 0.5px; background: var(--border);
+}
+
+/* ── VARIATION GRID ── */
+.var-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px; background: var(--border);
+  border-radius: 16px; overflow: hidden;
+  border: 0.5px solid var(--border);
+  margin-bottom: 2px;
+}
+.var-grid:last-of-type { margin-bottom: 0; }
+
+.var-card {
+  position: relative;
+  padding: 2.5rem 1.5rem 2rem;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: space-between;
+  gap: 1.8rem; min-height: 320px;
+  cursor: default; overflow: hidden;
+  opacity: 0; transform: translateY(16px);
+  animation: up 0.5s cubic-bezier(0.22,1,0.36,1) forwards;
+}
+@keyframes up { to { opacity:1; transform:translateY(0); } }
+
+.var-card::after {
+  content: ''; position: absolute; inset: 0; opacity: 0;
+  transition: opacity 0.4s;
+  background: radial-gradient(ellipse 80% 70% at 50% 60%, var(--glow,rgba(225,185,68,0.1)) 0%, transparent 70%);
+  pointer-events: none;
+}
+.var-card:hover::after { opacity: 1; }
+.var-card:hover .vc-mark svg { transform: scale(1.06) rotate(5deg); }
+
+.vc-num {
+  position: absolute; top: 14px; left: 16px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.46rem; letter-spacing: 0.18em; color: var(--dim);
+}
+.vc-dot {
+  position: absolute; top: 16px; right: 16px;
+  width: 6px; height: 6px; border-radius: 50%;
+}
+.vc-mark { flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.vc-mark svg { transition: transform 0.5s cubic-bezier(0.34,1.56,0.64,1); }
+.vc-name {
+  text-align: center; width: 100%;
+  font-family: 'Cinzel', serif; font-size: 0.95rem; font-weight: 700;
+  letter-spacing: 0.14em; line-height: 1; color: var(--text);
+}
+.vc-name em { font-style: normal; }
+.vc-sub {
+  font-family: 'JetBrains Mono', monospace; font-size: 0.42rem;
+  letter-spacing: 0.26em; text-transform: uppercase;
+  display: block; margin-top: 7px; opacity: 0.4;
+}
+.vc-concept {
+  font-family: 'Cormorant Garamond', serif; font-style: italic;
+  font-size: 0.74rem; display: block;
+  margin-top: 8px; opacity: 0.32; letter-spacing: 0.04em;
+}
+
+/* stagger */
+.var-card:nth-child(1){animation-delay:.04s}
+.var-card:nth-child(2){animation-delay:.10s}
+.var-card:nth-child(3){animation-delay:.16s}
+.var-card:nth-child(4){animation-delay:.22s}
+.r2 .var-card:nth-child(1){animation-delay:.28s}
+.r2 .var-card:nth-child(2){animation-delay:.34s}
+.r2 .var-card:nth-child(3){animation-delay:.40s}
+.r2 .var-card:nth-child(4){animation-delay:.46s}
+
+/* ── BRAND SHEET ── */
+.brand-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; background: var(--border); border-radius:16px; overflow:hidden; border:0.5px solid var(--border); margin-bottom:3rem; }
+.brand-cell { padding:3rem 2.5rem; }
+.brand-cell-label { font-family:'JetBrains Mono',monospace; font-size:0.5rem; letter-spacing:0.28em; color:var(--dim); text-transform:uppercase; margin-bottom:1.5rem; display:flex; align-items:center; gap:1rem; }
+.brand-cell-label::after { content:''; flex:1; height:0.5px; background:var(--border); }
+
+/* type specimens */
+.type-specimen { margin-bottom: 1.5rem; }
+.type-specimen .ts-label { font-family:'JetBrains Mono',monospace; font-size:0.45rem; letter-spacing:0.22em; color:var(--dim); text-transform:uppercase; margin-bottom:4px; }
+.type-specimen .ts-sample { line-height:1.1; }
+
+/* color chips */
+.chip-row { display:flex; gap:8px; flex-wrap:wrap; }
+.chip {
+  display:flex; flex-direction:column; gap:6px;
+}
+.chip-swatch { width:52px; height:36px; border-radius:6px; border:0.5px solid rgba(255,255,255,0.08); }
+.chip-hex { font-family:'JetBrains Mono',monospace; font-size:0.42rem; color:var(--dim); letter-spacing:0.05em; }
+.chip-name { font-size:0.6rem; color:var(--muted); }
+
+/* usage dos donts */
+.usage-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.usage-card { border-radius:10px; padding:16px; border:0.5px solid var(--border); }
+.usage-card .u-label { font-family:'JetBrains Mono',monospace; font-size:0.48rem; letter-spacing:0.2em; text-transform:uppercase; margin-bottom:10px; }
+.usage-card .u-rule { font-size:0.78rem; color:var(--muted); line-height:1.6; margin-bottom:6px; display:flex; gap:8px; align-items:baseline; }
+.usage-card .u-rule::before { content:'—'; opacity:0.35; flex-shrink:0; }
+
+/* ── ANIMATED SECTION ── */
+#animated-mark {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 480px;
+}
+.anim-stage {
+  display: flex; flex-direction: column; align-items: center; gap: 2.5rem;
+}
+
+.hex-grid-wrap { position: relative; width: 340px; height: 340px; }
+
+.hex-cell {
+  position: absolute;
+  width: 80px; height: 92px;
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  transition: background 0.4s ease, transform 0.3s ease, filter 0.3s ease;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.5rem; letter-spacing: 0.12em;
+  color: transparent;
+}
+.hex-cell.signal {
+  animation: pulse 2.8s ease-in-out infinite;
+}
+.hex-cell.active-cell {
+  filter: brightness(1.4);
+  transform: scale(1.08);
+  color: rgba(255,255,255,0.7);
+}
+@keyframes pulse {
+  0%,100% { filter: brightness(1); }
+  50%      { filter: brightness(1.3); }
+}
+
+.anim-wordmark {
+  text-align: center;
+}
+.anim-wordmark .aw-main {
+  font-family: 'Cinzel', serif; font-size: 2.2rem;
+  font-weight: 700; letter-spacing: 0.16em; color: var(--text);
+  display: block; line-height: 1;
+}
+.anim-wordmark .aw-main span { color: var(--gold); }
+.anim-wordmark .aw-sub {
+  font-family: 'JetBrains Mono', monospace; font-size: 0.52rem;
+  letter-spacing: 0.38em; text-transform: uppercase;
+  color: var(--teal); display: block; margin-top: 10px; opacity: 0.7;
+}
+
+/* speed control */
+.controls {
+  display: flex; align-items: center; gap: 1.5rem;
+  font-family: 'JetBrains Mono', monospace; font-size: 0.55rem;
+  letter-spacing: 0.16em; color: var(--dim);
+}
+.controls button {
+  background: var(--bg2); border: 0.5px solid var(--border2);
+  color: var(--muted); padding: 6px 14px; border-radius: 5px;
+  font-family: 'JetBrains Mono', monospace; font-size: 0.52rem;
+  letter-spacing: 0.14em; cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.controls button:hover { background: var(--bg3); color: var(--text); }
+.controls button.active-btn { border-color: var(--gold); color: var(--gold); }
+
+.identity-host {
+  min-height: 100vh;
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width:1000px) { .var-grid,.brand-grid,.usage-grid { grid-template-columns:repeat(2,1fr); } }
+@media (max-width: 600px) { .var-grid,.brand-grid,.usage-grid { grid-template-columns:1fr; } .wrap { padding:0 1.2rem; } .nav { padding:0 1.2rem; } }
+</style>
+</head>
+<body>
+
+<!-- ══ STICKY NAV ══ -->
+<nav class="nav">
+  <div class="nav-brand">INTEL <span>SIFT</span> · KHATAM</div>
+  <button class="nav-tab active" onclick="show('variations',this)">Variations</button>
+  <button class="nav-tab" onclick="show('brand',this)">Brand Sheet</button>
+  <button class="nav-tab" onclick="show('animated',this)">Animated Mark</button>
+  <button class="nav-tab" onclick="show('colorways',this)">Colorways</button>
+  <button class="nav-tab" onclick="show('identity-system',this)">Identity System</button>
+</nav>
+
+<div class="wrap">
+
+<!-- ══════════════════════════════════════
+     TAB 1 — VARIATIONS
+══════════════════════════════════════ -->
+<div class="section active" id="variations">
+  <div class="page-header">
+    <span class="eyebrow">Khatam Mark · 8 Variations</span>
+    <h2>The Khatam Explored</h2>
+    <p>Persian marquetry inlay — every cell a data point, the signal cell burning bright at the center. Eight interpretations of the same truth.</p>
+  </div>
+
+  <div class="divider"><span>Dark Jewel Backgrounds</span></div>
+  <div class="var-grid r1">
+
+    <!-- V1: Classic Khatam — tight hex, gold center -->
+    <div class="var-card" style="background:#0C0F10; --glow:rgba(225,185,68,0.12);">
+      <span class="vc-num">V1</span><div class="vc-dot" style="background:#E1B944;"></div>
+      <div class="vc-mark"><svg width="110" height="110" viewBox="0 0 110 110" fill="none">
+        <!-- 7-hex tight cluster -->
+        <g transform="translate(55,55)">
+          <!-- Center -->
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#0B6E6E" stroke="#E1B944" stroke-width="1"/>
+          <circle cx="0" cy="0" r="5" fill="#E1B944"/>
+          <circle cx="0" cy="0" r="2" fill="#0C0F10"/>
+          <!-- Ring 1 — 6 cells -->
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="none" stroke="#E1B944" stroke-width="0.4" transform="translate(0,-34)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#2E4057" stroke="#5D6D7E" stroke-width="0.5" transform="translate(0,-34)" opacity="0.8"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#2E4057" stroke="#5D6D7E" stroke-width="0.5" transform="translate(29.4,-17)" opacity="0.8"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#2E4057" stroke="#5D6D7E" stroke-width="0.5" transform="translate(29.4,17)"  opacity="0.8"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#2E4057" stroke="#5D6D7E" stroke-width="0.5" transform="translate(0,34)"   opacity="0.8"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#2E4057" stroke="#5D6D7E" stroke-width="0.5" transform="translate(-29.4,17)" opacity="0.8"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#2E4057" stroke="#5D6D7E" stroke-width="0.5" transform="translate(-29.4,-17)" opacity="0.8"/>
+        </g>
+      </svg></div>
+      <div>
+        <div class="vc-name">INTEL <em style="color:#E1B944;">SIFT</em></div>
+        <span class="vc-sub" style="color:#0B6E6E;">Signal in the grid</span>
+        <span class="vc-concept">Classic Khatam</span>
+      </div>
+    </div>
+
+    <!-- V2: Expanded field — 19-cell, 2 signal nodes -->
+    <div class="var-card" style="background:#100D0A; --glow:rgba(201,119,14,0.13);">
+      <span class="vc-num">V2</span><div class="vc-dot" style="background:#C9770E;"></div>
+      <div class="vc-mark"><svg width="110" height="110" viewBox="0 0 110 110" fill="none">
+        <g transform="translate(55,55)">
+          <!-- Outer ring partial — 12 cells -->
+          <polygon points="0,-14 12,-7 12,7 0,14 -12,7 -12,-7" fill="#1A1A2E" stroke="#2E4057" stroke-width="0.5" transform="translate(0,-56)"  opacity="0.5"/>
+          <polygon points="0,-14 12,-7 12,7 0,14 -12,7 -12,-7" fill="#1A1A2E" stroke="#2E4057" stroke-width="0.5" transform="translate(28,-42)"  opacity="0.5"/>
+          <polygon points="0,-14 12,-7 12,7 0,14 -12,7 -12,-7" fill="#1A1A2E" stroke="#2E4057" stroke-width="0.5" transform="translate(48,-14)"  opacity="0.5"/>
+          <polygon points="0,-14 12,-7 12,7 0,14 -12,7 -12,-7" fill="#1A1A2E" stroke="#2E4057" stroke-width="0.5" transform="translate(48,14)"   opacity="0.5"/>
+          <polygon points="0,-14 12,-7 12,7 0,14 -12,7 -12,-7" fill="#1A1A2E" stroke="#2E4057" stroke-width="0.5" transform="translate(28,42)"   opacity="0.5"/>
+          <polygon points="0,-14 12,-7 12,7 0,14 -12,7 -12,-7" fill="#1A1A2E" stroke="#2E4057" stroke-width="0.5" transform="translate(0,56)"    opacity="0.5"/>
+          <polygon points="0,-14 12,-7 12,7 0,14 -12,7 -12,-7" fill="#1A1A2E" stroke="#2E4057" stroke-width="0.5" transform="translate(-28,42)"  opacity="0.5"/>
+          <polygon points="0,-14 12,-7 12,7 0,14 -12,7 -12,-7" fill="#1A1A2E" stroke="#2E4057" stroke-width="0.5" transform="translate(-48,14)"  opacity="0.5"/>
+          <polygon points="0,-14 12,-7 12,7 0,14 -12,7 -12,-7" fill="#1A1A2E" stroke="#2E4057" stroke-width="0.5" transform="translate(-48,-14)" opacity="0.5"/>
+          <polygon points="0,-14 12,-7 12,7 0,14 -12,7 -12,-7" fill="#1A1A2E" stroke="#2E4057" stroke-width="0.5" transform="translate(-28,-42)" opacity="0.5"/>
+          <!-- Mid ring — 6 cells, mixed signal -->
+          <polygon points="0,-14 12,-7 12,7 0,14 -12,7 -12,-7" fill="#2E4057" stroke="#5D6D7E" stroke-width="0.6" transform="translate(0,-28)"/>
+          <polygon points="0,-14 12,-7 12,7 0,14 -12,7 -12,-7" fill="#C9770E"  stroke="#E1B944" stroke-width="0.8" transform="translate(24,-14)"/>
+          <polygon points="0,-14 12,-7 12,7 0,14 -12,7 -12,-7" fill="#2E4057" stroke="#5D6D7E" stroke-width="0.6" transform="translate(24,14)"/>
+          <polygon points="0,-14 12,-7 12,7 0,14 -12,7 -12,-7" fill="#2E4057" stroke="#5D6D7E" stroke-width="0.6" transform="translate(0,28)"/>
+          <polygon points="0,-14 12,-7 12,7 0,14 -12,7 -12,-7" fill="#2E4057" stroke="#5D6D7E" stroke-width="0.6" transform="translate(-24,14)"/>
+          <polygon points="0,-14 12,-7 12,7 0,14 -12,7 -12,-7" fill="#2E4057" stroke="#5D6D7E" stroke-width="0.6" transform="translate(-24,-14)"/>
+          <!-- Center -->
+          <polygon points="0,-14 12,-7 12,7 0,14 -12,7 -12,-7" fill="#0B6E6E" stroke="#C9770E" stroke-width="1"/>
+          <circle cx="0" cy="0" r="5" fill="#C9770E"/>
+          <circle cx="0" cy="0" r="2" fill="#100D0A"/>
+        </g>
+      </svg></div>
+      <div>
+        <div class="vc-name">INTEL <em style="color:#C9770E;">SIFT</em></div>
+        <span class="vc-sub" style="color:#2E4057;">Expanded field detection</span>
+        <span class="vc-concept">Wide Khatam</span>
+      </div>
+    </div>
+
+    <!-- V3: Diamond Khatam — rotated 30deg -->
+    <div class="var-card" style="background:#0A0E14; --glow:rgba(26,35,126,0.2);">
+      <span class="vc-num">V3</span><div class="vc-dot" style="background:#1A237E;"></div>
+      <div class="vc-mark"><svg width="110" height="110" viewBox="0 0 110 110" fill="none">
+        <g transform="translate(55,55) rotate(30)">
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#1A237E" stroke="#D4AC0D" stroke-width="1"/>
+          <circle cx="0" cy="0" r="5.5" fill="#D4AC0D"/>
+          <circle cx="0" cy="0" r="2.2" fill="#0A0E14"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#14195C" stroke="#D4AC0D" stroke-width="0.6" transform="translate(0,-34)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#4A235A" stroke="#D4AC0D" stroke-width="0.6" transform="translate(29.4,-17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#14195C" stroke="#1A237E" stroke-width="0.6" transform="translate(29.4,17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#4A235A" stroke="#D4AC0D" stroke-width="0.6" transform="translate(0,34)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#14195C" stroke="#1A237E" stroke-width="0.6" transform="translate(-29.4,17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#4A235A" stroke="#D4AC0D" stroke-width="0.6" transform="translate(-29.4,-17)"/>
+        </g>
+      </svg></div>
+      <div>
+        <div class="vc-name">INTEL <em style="color:#D4AC0D;">SIFT</em></div>
+        <span class="vc-sub" style="color:#1A237E;">Rotated axis · new angle</span>
+        <span class="vc-concept">Diamond Khatam</span>
+      </div>
+    </div>
+
+    <!-- V4: Outlined Khatam — strokes only, negative space -->
+    <div class="var-card" style="background:#0F1008; --glow:rgba(30,132,73,0.14);">
+      <span class="vc-num">V4</span><div class="vc-dot" style="background:#1E8449;"></div>
+      <div class="vc-mark"><svg width="110" height="110" viewBox="0 0 110 110" fill="none">
+        <g transform="translate(55,55)">
+          <!-- All outline, no fill — negative space mark -->
+          <polygon points="0,-20 17.3,-10 17.3,10 0,20 -17.3,10 -17.3,-10" fill="none" stroke="#1E8449" stroke-width="1.5"/>
+          <polygon points="0,-20 17.3,-10 17.3,10 0,20 -17.3,10 -17.3,-10" fill="none" stroke="#1E8449" stroke-width="0.75" transform="translate(0,-38)"/>
+          <polygon points="0,-20 17.3,-10 17.3,10 0,20 -17.3,10 -17.3,-10" fill="none" stroke="#1E8449" stroke-width="0.75" transform="translate(32.9,-19)"/>
+          <polygon points="0,-20 17.3,-10 17.3,10 0,20 -17.3,10 -17.3,-10" fill="none" stroke="#1E8449" stroke-width="0.75" transform="translate(32.9,19)"/>
+          <polygon points="0,-20 17.3,-10 17.3,10 0,20 -17.3,10 -17.3,-10" fill="none" stroke="#1E8449" stroke-width="0.75" transform="translate(0,38)"/>
+          <polygon points="0,-20 17.3,-10 17.3,10 0,20 -17.3,10 -17.3,-10" fill="none" stroke="#1E8449" stroke-width="0.75" transform="translate(-32.9,19)"/>
+          <polygon points="0,-20 17.3,-10 17.3,10 0,20 -17.3,10 -17.3,-10" fill="none" stroke="#1E8449" stroke-width="0.75" transform="translate(-32.9,-19)"/>
+          <!-- Center signal — filled only -->
+          <circle cx="0" cy="0" r="7" fill="#1E8449"/>
+          <circle cx="0" cy="0" r="3" fill="#0F1008"/>
+          <circle cx="0" cy="0" r="1.2" fill="#E1B944"/>
+        </g>
+      </svg></div>
+      <div>
+        <div class="vc-name">INTEL <em style="color:#1E8449;">SIFT</em></div>
+        <span class="vc-sub" style="color:#1E8449;">Pure structure · no noise</span>
+        <span class="vc-concept">Outlined Khatam</span>
+      </div>
+    </div>
+
+  </div><!-- /r1 -->
+
+  <div class="divider"><span>Light & Jewel Backgrounds</span></div>
+  <div class="var-grid r2">
+
+    <!-- V5: Ivory Khatam — light background -->
+    <div class="var-card" style="background:#F0E6D3; --glow:rgba(11,110,110,0.12);">
+      <span class="vc-num">V5</span><div class="vc-dot" style="background:#0B6E6E;"></div>
+      <div class="vc-mark"><svg width="110" height="110" viewBox="0 0 110 110" fill="none">
+        <g transform="translate(55,55)">
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#0B6E6E" stroke="#BA4A00" stroke-width="1"/>
+          <circle cx="0" cy="0" r="5" fill="#BA4A00"/>
+          <circle cx="0" cy="0" r="2" fill="#F0E6D3"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#D0ECE7" stroke="#0B6E6E" stroke-width="0.6" transform="translate(0,-34)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#EAF0F6" stroke="#2E4057" stroke-width="0.6" transform="translate(29.4,-17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#D0ECE7" stroke="#0B6E6E" stroke-width="0.6" transform="translate(29.4,17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#EAF0F6" stroke="#2E4057" stroke-width="0.6" transform="translate(0,34)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#D0ECE7" stroke="#0B6E6E" stroke-width="0.6" transform="translate(-29.4,17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#EAF0F6" stroke="#2E4057" stroke-width="0.6" transform="translate(-29.4,-17)"/>
+        </g>
+      </svg></div>
+      <div>
+        <div class="vc-name" style="color:#17202A;">INTEL <em style="color:#BA4A00;">SIFT</em></div>
+        <span class="vc-sub" style="color:#0B6E6E;">Light · Clean · Refined</span>
+        <span class="vc-concept">Ivory Khatam</span>
+      </div>
+    </div>
+
+    <!-- V6: Deep Jewel — filled rich tones -->
+    <div class="var-card" style="background:#0A0C1A; --glow:rgba(74,35,90,0.2);">
+      <span class="vc-num">V6</span><div class="vc-dot" style="background:#4A235A;"></div>
+      <div class="vc-mark"><svg width="110" height="110" viewBox="0 0 110 110" fill="none">
+        <g transform="translate(55,55)">
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#148F77" stroke="#D4AC0D" stroke-width="1.2"/>
+          <circle cx="0" cy="0" r="6" fill="#D4AC0D"/>
+          <circle cx="0" cy="0" r="2.5" fill="#0A0C1A"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#4A235A" stroke="#D4AC0D" stroke-width="0.7" transform="translate(0,-34)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#1A237E" stroke="#148F77" stroke-width="0.7" transform="translate(29.4,-17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#784212" stroke="#D4AC0D" stroke-width="0.7" transform="translate(29.4,17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#4A235A" stroke="#D4AC0D" stroke-width="0.7" transform="translate(0,34)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#1A237E" stroke="#148F77" stroke-width="0.7" transform="translate(-29.4,17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#784212" stroke="#D4AC0D" stroke-width="0.7" transform="translate(-29.4,-17)"/>
+        </g>
+      </svg></div>
+      <div>
+        <div class="vc-name">INTEL <em style="color:#D4AC0D;">SIFT</em></div>
+        <span class="vc-sub" style="color:#148F77;">All 4 palettes, one mark</span>
+        <span class="vc-concept">Jewel Khatam</span>
+      </div>
+    </div>
+
+    <!-- V7: Monochrome — pure dark -->
+    <div class="var-card" style="background:#E8DCCC; --glow:rgba(28,40,51,0.08);">
+      <span class="vc-num">V7</span><div class="vc-dot" style="background:#1C2833;"></div>
+      <div class="vc-mark"><svg width="110" height="110" viewBox="0 0 110 110" fill="none">
+        <g transform="translate(55,55)">
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#1C2833" stroke="#E8DCCC" stroke-width="0.5"/>
+          <circle cx="0" cy="0" r="5.5" fill="#E8DCCC"/>
+          <circle cx="0" cy="0" r="2" fill="#1C2833"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#2C3A47" stroke="#E8DCCC" stroke-width="0.4" transform="translate(0,-34)"   opacity="0.8"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#3D4E5C" stroke="#E8DCCC" stroke-width="0.4" transform="translate(29.4,-17)" opacity="0.7"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#2C3A47" stroke="#E8DCCC" stroke-width="0.4" transform="translate(29.4,17)"  opacity="0.8"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#3D4E5C" stroke="#E8DCCC" stroke-width="0.4" transform="translate(0,34)"    opacity="0.7"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#2C3A47" stroke="#E8DCCC" stroke-width="0.4" transform="translate(-29.4,17)" opacity="0.8"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#3D4E5C" stroke="#E8DCCC" stroke-width="0.4" transform="translate(-29.4,-17)" opacity="0.7"/>
+        </g>
+      </svg></div>
+      <div>
+        <div class="vc-name" style="color:#1C2833;">INTEL <em style="color:#1C2833;">SIFT</em></div>
+        <span class="vc-sub" style="color:#3D4E5C;">Monochrome · Print ready</span>
+        <span class="vc-concept">Mono Khatam</span>
+      </div>
+    </div>
+
+    <!-- V8: Micro Khatam — small mark, typographic weight -->
+    <div class="var-card" style="background:#09100F; --glow:rgba(14,102,85,0.16);">
+      <span class="vc-num">V8</span><div class="vc-dot" style="background:#0E6655;"></div>
+      <div class="vc-mark"><svg width="110" height="110" viewBox="0 0 110 110" fill="none">
+        <!-- Small tight mark + large wordmark  -->
+        <g transform="translate(26,55)">
+          <polygon points="0,-11 9.5,-5.5 9.5,5.5 0,11 -9.5,5.5 -9.5,-5.5" fill="#0E6655" stroke="#B7770D" stroke-width="0.75"/>
+          <circle cx="0" cy="0" r="3.5" fill="#B7770D"/>
+          <circle cx="0" cy="0" r="1.4" fill="#09100F"/>
+          <polygon points="0,-11 9.5,-5.5 9.5,5.5 0,11 -9.5,5.5 -9.5,-5.5" fill="#0D4040" stroke="#5D6D7E" stroke-width="0.5" transform="translate(0,-20.8)"/>
+          <polygon points="0,-11 9.5,-5.5 9.5,5.5 0,11 -9.5,5.5 -9.5,-5.5" fill="#0D4040" stroke="#5D6D7E" stroke-width="0.5" transform="translate(18,-10.4)"/>
+          <polygon points="0,-11 9.5,-5.5 9.5,5.5 0,11 -9.5,5.5 -9.5,-5.5" fill="#0D4040" stroke="#5D6D7E" stroke-width="0.5" transform="translate(18,10.4)"/>
+          <polygon points="0,-11 9.5,-5.5 9.5,5.5 0,11 -9.5,5.5 -9.5,-5.5" fill="#0D4040" stroke="#5D6D7E" stroke-width="0.5" transform="translate(0,20.8)"/>
+          <polygon points="0,-11 9.5,-5.5 9.5,5.5 0,11 -9.5,5.5 -9.5,-5.5" fill="#0D4040" stroke="#5D6D7E" stroke-width="0.5" transform="translate(-18,10.4)"/>
+          <polygon points="0,-11 9.5,-5.5 9.5,5.5 0,11 -9.5,5.5 -9.5,-5.5" fill="#0D4040" stroke="#5D6D7E" stroke-width="0.5" transform="translate(-18,-10.4)"/>
+        </g>
+        <!-- Typographic wordmark alongside -->
+        <text x="46" y="48" font-family="Cinzel, serif" font-size="13" font-weight="700" letter-spacing="3" fill="#EAE0D5">INTEL</text>
+        <text x="46" y="65" font-family="Cinzel, serif" font-size="13" font-weight="400" letter-spacing="3" fill="#B7770D">SIFT</text>
+        <line x1="46" y1="70" x2="100" y2="70" stroke="#0E6655" stroke-width="0.5" opacity="0.4"/>
+        <text x="46" y="78" font-family="monospace" font-size="5" letter-spacing="2" fill="#5D6D7E" opacity="0.6">INTELLIGENCE</text>
+      </svg></div>
+      <div>
+        <div class="vc-name">INTEL <em style="color:#B7770D;">SIFT</em></div>
+        <span class="vc-sub" style="color:#0E6655;">Mark + type lockup</span>
+        <span class="vc-concept">Micro + Type</span>
+      </div>
+    </div>
+
+  </div><!-- /r2 -->
+</div>
+
+<!-- ══════════════════════════════════════
+     TAB 2 — BRAND SHEET
+══════════════════════════════════════ -->
+<div class="section" id="brand">
+  <div class="page-header">
+    <span class="eyebrow">Khatam · Brand Identity Sheet</span>
+    <h2>Brand Guidelines</h2>
+    <p>Typography, color, spacing, and usage rules built around The Khatam mark.</p>
+  </div>
+
+  <!-- Logo showcase -->
+  <div class="divider"><span>Primary Mark</span></div>
+  <div class="brand-grid" style="margin-bottom:2px;">
+    <div class="brand-cell" style="background:#0C0F10; display:flex; align-items:center; justify-content:center; min-height:260px;">
+      <div style="text-align:center;">
+        <svg width="80" height="80" viewBox="0 0 110 110" fill="none">
+          <g transform="translate(55,55)">
+            <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#0B6E6E" stroke="#E1B944" stroke-width="1"/>
+            <circle cx="0" cy="0" r="5" fill="#E1B944"/>
+            <circle cx="0" cy="0" r="2" fill="#0C0F10"/>
+            <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#2E4057" stroke="#5D6D7E" stroke-width="0.5" transform="translate(0,-34)"/>
+            <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#2E4057" stroke="#5D6D7E" stroke-width="0.5" transform="translate(29.4,-17)"/>
+            <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#2E4057" stroke="#5D6D7E" stroke-width="0.5" transform="translate(29.4,17)"/>
+            <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#2E4057" stroke="#5D6D7E" stroke-width="0.5" transform="translate(0,34)"/>
+            <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#2E4057" stroke="#5D6D7E" stroke-width="0.5" transform="translate(-29.4,17)"/>
+            <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#2E4057" stroke="#5D6D7E" stroke-width="0.5" transform="translate(-29.4,-17)"/>
+          </g>
+        </svg>
+        <div style="margin-top:20px;">
+          <div style="font-family:'Cinzel',serif;font-size:1.6rem;font-weight:700;letter-spacing:0.14em;color:#EAE0D5;">INTEL <span style="color:#E1B944;">SIFT</span></div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:0.48rem;letter-spacing:0.34em;color:#0B6E6E;margin-top:8px;text-transform:uppercase;">Intelligence · Filtered · Actionable</div>
+        </div>
+      </div>
+    </div>
+    <div class="brand-cell" style="background:#F0E6D3; display:flex; align-items:center; justify-content:center; min-height:260px;">
+      <div style="text-align:center;">
+        <svg width="80" height="80" viewBox="0 0 110 110" fill="none">
+          <g transform="translate(55,55)">
+            <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#0B6E6E" stroke="#BA4A00" stroke-width="1"/>
+            <circle cx="0" cy="0" r="5" fill="#BA4A00"/>
+            <circle cx="0" cy="0" r="2" fill="#F0E6D3"/>
+            <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#D0ECE7" stroke="#0B6E6E" stroke-width="0.6" transform="translate(0,-34)"/>
+            <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#EAF0F6" stroke="#2E4057" stroke-width="0.6" transform="translate(29.4,-17)"/>
+            <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#D0ECE7" stroke="#0B6E6E" stroke-width="0.6" transform="translate(29.4,17)"/>
+            <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#EAF0F6" stroke="#2E4057" stroke-width="0.6" transform="translate(0,34)"/>
+            <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#D0ECE7" stroke="#0B6E6E" stroke-width="0.6" transform="translate(-29.4,17)"/>
+            <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#EAF0F6" stroke="#2E4057" stroke-width="0.6" transform="translate(-29.4,-17)"/>
+          </g>
+        </svg>
+        <div style="margin-top:20px;">
+          <div style="font-family:'Cinzel',serif;font-size:1.6rem;font-weight:700;letter-spacing:0.14em;color:#17202A;">INTEL <span style="color:#BA4A00;">SIFT</span></div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:0.48rem;letter-spacing:0.34em;color:#0B6E6E;margin-top:8px;text-transform:uppercase;">Intelligence · Filtered · Actionable</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Typography -->
+  <div class="divider"><span>Typography</span></div>
+  <div class="brand-grid">
+    <div class="brand-cell" style="background:#0C0F10;">
+      <div class="brand-cell-label">Display & Wordmark</div>
+      <div class="type-specimen">
+        <div class="ts-label">Display — Cinzel 700</div>
+        <div class="ts-sample" style="font-family:'Cinzel',serif;font-size:2.8rem;font-weight:700;letter-spacing:0.06em;color:#EAE0D5;line-height:1;">INTEL SIFT</div>
+      </div>
+      <div class="type-specimen">
+        <div class="ts-label">Subheading — Cinzel 400</div>
+        <div class="ts-sample" style="font-family:'Cinzel',serif;font-size:1.1rem;font-weight:400;letter-spacing:0.18em;color:#EAE0D5;">Intelligence Redefined</div>
+      </div>
+      <div class="type-specimen">
+        <div class="ts-label">Body — Cormorant Garamond 400</div>
+        <div class="ts-sample" style="font-family:'Cormorant Garamond',serif;font-size:1.05rem;color:rgba(234,224,213,0.65);line-height:1.7;">Sifting through the intelligence noise to surface actionable insight — precisely, persistently, silently.</div>
+      </div>
+    </div>
+    <div class="brand-cell" style="background:#0C0F10;">
+      <div class="brand-cell-label">UI & Data</div>
+      <div class="type-specimen">
+        <div class="ts-label">Mono Label — JetBrains Mono 400</div>
+        <div class="ts-sample" style="font-family:'JetBrains Mono',monospace;font-size:0.65rem;letter-spacing:0.28em;text-transform:uppercase;color:#E1B944;">THREAT · DETECTED · 04.08.2026</div>
+      </div>
+      <div class="type-specimen">
+        <div class="ts-label">Italic Lead — Cormorant Garamond Italic</div>
+        <div class="ts-sample" style="font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1.5rem;color:rgba(234,224,213,0.75);line-height:1.3;">The pattern reveals what the noise conceals.</div>
+      </div>
+      <div class="type-specimen">
+        <div class="ts-label">Size scale</div>
+        <div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;">
+          <span style="font-family:'Cinzel',serif;font-size:2rem;font-weight:700;color:#E1B944;">48</span>
+          <span style="font-family:'Cinzel',serif;font-size:1.5rem;font-weight:700;color:#EAE0D5;">36</span>
+          <span style="font-family:'Cinzel',serif;font-size:1.1rem;color:#EAE0D5;">24</span>
+          <span style="font-family:'Cinzel',serif;font-size:0.85rem;color:rgba(234,224,213,0.6);">16</span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:0.65rem;color:rgba(234,224,213,0.4);letter-spacing:0.1em;">12 MONO</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Colors -->
+  <div class="divider"><span>Color System</span></div>
+  <div class="brand-cell" style="background:#0C0F10; border-radius:14px; border:0.5px solid var(--border); margin-bottom:3rem; padding:2.5rem;">
+    <div class="brand-cell-label" style="margin-bottom:1.5rem;">Core Palette</div>
+    <div class="chip-row">
+      <div class="chip"><div class="chip-swatch" style="background:#0B6E6E;"></div><div class="chip-hex">#0B6E6E</div><div class="chip-name">Qanat Teal</div></div>
+      <div class="chip"><div class="chip-swatch" style="background:#E1B944;"></div><div class="chip-hex">#E1B944</div><div class="chip-name">Dinar Gold</div></div>
+      <div class="chip"><div class="chip-swatch" style="background:#2E4057;"></div><div class="chip-hex">#2E4057</div><div class="chip-name">Persepolis Dusk</div></div>
+      <div class="chip"><div class="chip-swatch" style="background:#1A1A2E;"></div><div class="chip-hex">#1A1A2E</div><div class="chip-name">Karun Midnight</div></div>
+      <div class="chip"><div class="chip-swatch" style="background:#07090A;"></div><div class="chip-hex">#07090A</div><div class="chip-name">Void</div></div>
+      <div class="chip"><div class="chip-swatch" style="background:#F2E8DA;"></div><div class="chip-hex">#F2E8DA</div><div class="chip-name">Dasht Sand</div></div>
+      <div class="chip"><div class="chip-swatch" style="background:#BA4A00;"></div><div class="chip-hex">#BA4A00</div><div class="chip-name">Zoroaster Flame</div></div>
+      <div class="chip"><div class="chip-swatch" style="background:#7D3C98;"></div><div class="chip-hex">#7D3C98</div><div class="chip-name">Silk Violet</div></div>
+      <div class="chip"><div class="chip-swatch" style="background:#5D6D7E;"></div><div class="chip-hex">#5D6D7E</div><div class="chip-name">Shiraz Stone</div></div>
+    </div>
+  </div>
+
+  <!-- Usage -->
+  <div class="divider"><span>Usage Rules</span></div>
+  <div class="usage-grid">
+    <div class="usage-card" style="background:#0C1A10; border-color:rgba(30,132,73,0.3);">
+      <div class="u-label" style="color:#1E8449;">Do</div>
+      <div class="u-rule">Use the mark at minimum 32px for screen, 8mm for print</div>
+      <div class="u-rule">Keep the gold center cell always visible — it is the signal</div>
+      <div class="u-rule">Use on dark backgrounds (#0C0F10 or darker) as primary</div>
+      <div class="u-rule">Maintain clear space equal to one hex cell width on all sides</div>
+      <div class="u-rule">Pair Cinzel with Cormorant Garamond — never use alone</div>
+    </div>
+    <div class="usage-card" style="background:#1A0C0C; border-color:rgba(192,57,43,0.3);">
+      <div class="u-label" style="color:#C0392B;">Don't</div>
+      <div class="u-rule">Never rotate the mark — the flat-bottom hex must stay grounded</div>
+      <div class="u-rule">Never change the center cell color — gold is non-negotiable</div>
+      <div class="u-rule">Never place the mark on a mid-tone grey background</div>
+      <div class="u-rule">Never stretch or skew the hexagonal geometry</div>
+      <div class="u-rule">Never use the outlined variant as primary — it's for embossing only</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     TAB 3 — ANIMATED MARK
+══════════════════════════════════════ -->
+<div class="section" id="animated">
+  <div class="page-header">
+    <span class="eyebrow">Khatam · Live Mark</span>
+    <h2>The Khatam in Motion</h2>
+    <p>Data cells activating as signals are detected. The gold center never sleeps. Click any cell to surface it as a signal.</p>
+  </div>
+
+  <div id="animated-mark">
+    <div class="anim-stage">
+      <div class="hex-grid-wrap" id="hexGrid"></div>
+      <div class="anim-wordmark">
+        <span class="aw-main">INTEL <span>SIFT</span></span>
+        <span class="aw-sub">Intelligence · Filtered · Actionable</span>
+      </div>
+      <div class="controls">
+        <span>Speed:</span>
+        <button onclick="setSpeed(3000)" class="active-btn" id="btn-slow">Slow</button>
+        <button onclick="setSpeed(1400)" id="btn-med">Medium</button>
+        <button onclick="setSpeed(600)"  id="btn-fast">Fast</button>
+        <button onclick="resetGrid()" style="margin-left:8px;">Reset</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     TAB 4 — COLORWAYS
+══════════════════════════════════════ -->
+<div class="section" id="colorways">
+  <div class="page-header">
+    <span class="eyebrow">Khatam · All Colorways</span>
+    <h2>One Mark · Every Palette</h2>
+    <p>The Khatam translated across all four Persian palette sets — dark and light, jewel and earthy.</p>
+  </div>
+
+  <div class="var-grid" style="grid-template-columns:repeat(4,1fr); margin-bottom:2px;">
+    <!-- S1 dark -->
+    <div class="var-card" style="background:#1C2833; --glow:rgba(26,82,118,0.2);">
+      <span class="vc-num">S1·D</span>
+      <div class="vc-mark"><svg width="90" height="90" viewBox="0 0 110 110" fill="none">
+        <g transform="translate(55,55)">
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#1A5276" stroke="#B7770D" stroke-width="1"/>
+          <circle cx="0" cy="0" r="5" fill="#B7770D"/>
+          <circle cx="0" cy="0" r="2" fill="#1C2833"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#0E6655" stroke="#1A5276" stroke-width="0.5" transform="translate(0,-34)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#1F618D" stroke="#1A5276" stroke-width="0.5" transform="translate(29.4,-17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#0E6655" stroke="#117A65" stroke-width="0.5" transform="translate(29.4,17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#1F618D" stroke="#1A5276" stroke-width="0.5" transform="translate(0,34)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#0E6655" stroke="#117A65" stroke-width="0.5" transform="translate(-29.4,17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#1F618D" stroke="#1A5276" stroke-width="0.5" transform="translate(-29.4,-17)"/>
+        </g>
+      </svg></div>
+      <div>
+        <div class="vc-name" style="font-size:0.85rem;">INTEL <em style="color:#B7770D;">SIFT</em></div>
+        <span class="vc-sub" style="color:#0E6655;">Gardens · Dark</span>
+      </div>
+    </div>
+    <!-- S1 light -->
+    <div class="var-card" style="background:#E8DCCC; --glow:rgba(26,82,118,0.1);">
+      <span class="vc-num">S1·L</span>
+      <div class="vc-mark"><svg width="90" height="90" viewBox="0 0 110 110" fill="none">
+        <g transform="translate(55,55)">
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#1A5276" stroke="#B7770D" stroke-width="1"/>
+          <circle cx="0" cy="0" r="5" fill="#B7770D"/>
+          <circle cx="0" cy="0" r="2" fill="#E8DCCC"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#D6EAF8" stroke="#1A5276" stroke-width="0.5" transform="translate(0,-34)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#D1F2EB" stroke="#0E6655" stroke-width="0.5" transform="translate(29.4,-17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#D6EAF8" stroke="#1A5276" stroke-width="0.5" transform="translate(29.4,17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#D1F2EB" stroke="#0E6655" stroke-width="0.5" transform="translate(0,34)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#D6EAF8" stroke="#1A5276" stroke-width="0.5" transform="translate(-29.4,17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#D1F2EB" stroke="#0E6655" stroke-width="0.5" transform="translate(-29.4,-17)"/>
+        </g>
+      </svg></div>
+      <div>
+        <div class="vc-name" style="font-size:0.85rem;color:#1C2833;">INTEL <em style="color:#B7770D;">SIFT</em></div>
+        <span class="vc-sub" style="color:#1A5276;">Gardens · Light</span>
+      </div>
+    </div>
+    <!-- S2 dark -->
+    <div class="var-card" style="background:#212F3C; --glow:rgba(74,35,90,0.2);">
+      <span class="vc-num">S2·D</span>
+      <div class="vc-mark"><svg width="90" height="90" viewBox="0 0 110 110" fill="none">
+        <g transform="translate(55,55)">
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#4A235A" stroke="#D4AC0D" stroke-width="1"/>
+          <circle cx="0" cy="0" r="5" fill="#D4AC0D"/>
+          <circle cx="0" cy="0" r="2" fill="#212F3C"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#148F77" stroke="#D4AC0D" stroke-width="0.5" transform="translate(0,-34)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#784212" stroke="#D4AC0D" stroke-width="0.5" transform="translate(29.4,-17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#1A237E" stroke="#4A235A" stroke-width="0.5" transform="translate(29.4,17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#148F77" stroke="#D4AC0D" stroke-width="0.5" transform="translate(0,34)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#784212" stroke="#D4AC0D" stroke-width="0.5" transform="translate(-29.4,17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#1A237E" stroke="#4A235A" stroke-width="0.5" transform="translate(-29.4,-17)"/>
+        </g>
+      </svg></div>
+      <div>
+        <div class="vc-name" style="font-size:0.85rem;">INTEL <em style="color:#D4AC0D;">SIFT</em></div>
+        <span class="vc-sub" style="color:#148F77;">Court · Dark</span>
+      </div>
+    </div>
+    <!-- S2 light -->
+    <div class="var-card" style="background:#F0E6D3; --glow:rgba(74,35,90,0.08);">
+      <span class="vc-num">S2·L</span>
+      <div class="vc-mark"><svg width="90" height="90" viewBox="0 0 110 110" fill="none">
+        <g transform="translate(55,55)">
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#4A235A" stroke="#D4AC0D" stroke-width="1"/>
+          <circle cx="0" cy="0" r="5" fill="#D4AC0D"/>
+          <circle cx="0" cy="0" r="2" fill="#F0E6D3"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#E8DAEF" stroke="#4A235A" stroke-width="0.5" transform="translate(0,-34)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#D1F2EB" stroke="#148F77" stroke-width="0.5" transform="translate(29.4,-17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#E8DAEF" stroke="#4A235A" stroke-width="0.5" transform="translate(29.4,17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#D1F2EB" stroke="#148F77" stroke-width="0.5" transform="translate(0,34)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#E8DAEF" stroke="#4A235A" stroke-width="0.5" transform="translate(-29.4,17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#D1F2EB" stroke="#148F77" stroke-width="0.5" transform="translate(-29.4,-17)"/>
+        </g>
+      </svg></div>
+      <div>
+        <div class="vc-name" style="font-size:0.85rem;color:#212F3C;">INTEL <em style="color:#784212;">SIFT</em></div>
+        <span class="vc-sub" style="color:#4A235A;">Court · Light</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="var-grid" style="grid-template-columns:repeat(4,1fr);">
+    <!-- S3 dark -->
+    <div class="var-card" style="background:#17202A; --glow:rgba(13,76,71,0.2);">
+      <span class="vc-num">S3·D</span>
+      <div class="vc-mark"><svg width="90" height="90" viewBox="0 0 110 110" fill="none">
+        <g transform="translate(55,55)">
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#0D4C47" stroke="#C9770E" stroke-width="1"/>
+          <circle cx="0" cy="0" r="5" fill="#C9770E"/>
+          <circle cx="0" cy="0" r="2" fill="#17202A"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#6C3483" stroke="#C9770E" stroke-width="0.5" transform="translate(0,-34)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#1B6CA8" stroke="#0D4C47" stroke-width="0.5" transform="translate(29.4,-17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#6C3483" stroke="#C9770E" stroke-width="0.5" transform="translate(29.4,17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#1B6CA8" stroke="#0D4C47" stroke-width="0.5" transform="translate(0,34)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#6C3483" stroke="#C9770E" stroke-width="0.5" transform="translate(-29.4,17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#1B6CA8" stroke="#0D4C47" stroke-width="0.5" transform="translate(-29.4,-17)"/>
+        </g>
+      </svg></div>
+      <div>
+        <div class="vc-name" style="font-size:0.85rem;">INTEL <em style="color:#C9770E;">SIFT</em></div>
+        <span class="vc-sub" style="color:#0D4C47;">Landscape · Dark</span>
+      </div>
+    </div>
+    <!-- S3 light -->
+    <div class="var-card" style="background:#EAE0D5; --glow:rgba(13,76,71,0.1);">
+      <span class="vc-num">S3·L</span>
+      <div class="vc-mark"><svg width="90" height="90" viewBox="0 0 110 110" fill="none">
+        <g transform="translate(55,55)">
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#0D4C47" stroke="#A04000" stroke-width="1"/>
+          <circle cx="0" cy="0" r="5" fill="#A04000"/>
+          <circle cx="0" cy="0" r="2" fill="#EAE0D5"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#D5ECE8" stroke="#0D4C47" stroke-width="0.5" transform="translate(0,-34)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#EAD6EF" stroke="#6C3483" stroke-width="0.5" transform="translate(29.4,-17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#D5ECE8" stroke="#0D4C47" stroke-width="0.5" transform="translate(29.4,17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#EAD6EF" stroke="#6C3483" stroke-width="0.5" transform="translate(0,34)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#D5ECE8" stroke="#0D4C47" stroke-width="0.5" transform="translate(-29.4,17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#EAD6EF" stroke="#6C3483" stroke-width="0.5" transform="translate(-29.4,-17)"/>
+        </g>
+      </svg></div>
+      <div>
+        <div class="vc-name" style="font-size:0.85rem;color:#17202A;">INTEL <em style="color:#A04000;">SIFT</em></div>
+        <span class="vc-sub" style="color:#0D4C47;">Landscape · Light</span>
+      </div>
+    </div>
+    <!-- S4 dark -->
+    <div class="var-card" style="background:#1A1A2E; --glow:rgba(225,185,68,0.14);">
+      <span class="vc-num">S4·D</span>
+      <div class="vc-mark"><svg width="90" height="90" viewBox="0 0 110 110" fill="none">
+        <g transform="translate(55,55)">
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#0B6E6E" stroke="#E1B944" stroke-width="1"/>
+          <circle cx="0" cy="0" r="5" fill="#E1B944"/>
+          <circle cx="0" cy="0" r="2" fill="#1A1A2E"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#2E4057" stroke="#E1B944" stroke-width="0.5" transform="translate(0,-34)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#7D3C98" stroke="#E1B944" stroke-width="0.5" transform="translate(29.4,-17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#2E4057" stroke="#5D6D7E" stroke-width="0.5" transform="translate(29.4,17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#7D3C98" stroke="#E1B944" stroke-width="0.5" transform="translate(0,34)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#2E4057" stroke="#5D6D7E" stroke-width="0.5" transform="translate(-29.4,17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#7D3C98" stroke="#E1B944" stroke-width="0.5" transform="translate(-29.4,-17)"/>
+        </g>
+      </svg></div>
+      <div>
+        <div class="vc-name" style="font-size:0.85rem;">INTEL <em style="color:#E1B944;">SIFT</em></div>
+        <span class="vc-sub" style="color:#0B6E6E;">Desert · Dark</span>
+      </div>
+    </div>
+    <!-- S4 light -->
+    <div class="var-card" style="background:#F2E8DA; --glow:rgba(11,110,110,0.08);">
+      <span class="vc-num">S4·L</span>
+      <div class="vc-mark"><svg width="90" height="90" viewBox="0 0 110 110" fill="none">
+        <g transform="translate(55,55)">
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#0B6E6E" stroke="#BA4A00" stroke-width="1"/>
+          <circle cx="0" cy="0" r="5" fill="#BA4A00"/>
+          <circle cx="0" cy="0" r="2" fill="#F2E8DA"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#D0EEE8" stroke="#0B6E6E" stroke-width="0.5" transform="translate(0,-34)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#EAD7F5" stroke="#7D3C98" stroke-width="0.5" transform="translate(29.4,-17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#D0EEE8" stroke="#0B6E6E" stroke-width="0.5" transform="translate(29.4,17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#EAD7F5" stroke="#7D3C98" stroke-width="0.5" transform="translate(0,34)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#D0EEE8" stroke="#0B6E6E" stroke-width="0.5" transform="translate(-29.4,17)"/>
+          <polygon points="0,-18 15.6,-9 15.6,9 0,18 -15.6,9 -15.6,-9" fill="#EAD7F5" stroke="#7D3C98" stroke-width="0.5" transform="translate(-29.4,-17)"/>
+        </g>
+      </svg></div>
+      <div>
+        <div class="vc-name" style="font-size:0.85rem;color:#1A1A2E;">INTEL <em style="color:#BA4A00;">SIFT</em></div>
+        <span class="vc-sub" style="color:#0B6E6E;">Desert · Light</span>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /colorways -->
+
+<div class="section" id="identity-system">
+  <div class="page-header">
+    <span class="eyebrow">Intel Sift · Full Brand Identity</span>
+    <h2>The Complete Identity System</h2>
+    <p>The full Intel Sift brand identity sheet now renders directly inside this exploration file as a native fifth tab, including logo rules, color system, typography, motion, and voice.</p>
+  </div>
+
+  <div class="identity-host" id="identityHost"></div>
+</div><!-- /identity-system -->
+
+<footer style="padding:3rem 0; border-top:0.5px solid var(--border); text-align:center; margin-top:6rem;">
+  <p style="font-family:'Cinzel',serif; font-size:0.58rem; letter-spacing:0.25em; color:var(--dim);">Intel Sift · The Khatam · Brand Exploration · Variations · Sheet · Animation · 8 Colorways</p>
+</footer>
+
+</div><!-- /wrap -->
+
+<script>
+/* ── TAB SWITCHING ── */
+function show(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  if (id === 'animated') buildGrid();
+  if (id === 'identity-system') initializeIdentitySystem();
+}
+
+/* ── HEX GRID ANIMATION ── */
+const HEX_W = 64, HEX_H = 74, COLS = 5, ROWS = 4;
+const COLORS = {
+  noise:   ['#2E4057','#1A1A2E','#17202A','#0C0F10','#1A237E'],
+  signal:  ['#0B6E6E','#7D3C98','#2E4057','#1B6CA8','#0D4C47'],
+  hot:     '#E1B944',
+  center:  '#E1B944'
+};
+let intervalId = null, speed = 3000, built = false;
+const BRAND_IDENTITY_CSS = "*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }\n\n/* ── TOKENS ── */\n:root {\n  /* Core neutrals */\n  --void:       #060809;\n  --deep:       #0B0E10;\n  --surface:    #0F1315;\n  --raised:     #141A1D;\n  --overlay:    #1A2226;\n\n  /* Borders */\n  --b1: rgba(255,255,255,0.055);\n  --b2: rgba(255,255,255,0.10);\n  --b3: rgba(255,255,255,0.18);\n\n  /* Text */\n  --t1: #EAE0D5;\n  --t2: rgba(234,224,213,0.55);\n  --t3: rgba(234,224,213,0.25);\n  --t4: rgba(234,224,213,0.12);\n\n  /* Jewel accents */\n  --gold:    #E1B944;\n  --teal:    #0B6E6E;\n  --violet:  #7D3C98;\n  --flame:   #BA4A00;\n  --slate:   #2E4057;\n  --smoke:   #5D6D7E;\n\n  /* Semantic */\n  --signal:  #E1B944;\n  --secure:  #0B6E6E;\n  --threat:  #BA4A00;\n  --intel:   #7D3C98;\n  --neutral: #2E4057;\n}\n\nhtml { scroll-behavior: smooth; font-size: 16px; }\n\nbody {\n  background: var(--void);\n  color: var(--t1);\n  font-family: \u0027IBM Plex Sans\u0027, \u0027Segoe UI\u0027, sans-serif;\n  min-height: 100vh;\n  overflow-x: hidden;\n  -webkit-font-smoothing: antialiased;\n}\n\n/* subtle hex pattern background */\nbody::before {\n  content: \u0027\u0027;\n  position: fixed; inset: 0; z-index: 0; pointer-events: none;\n  background-image:\n    radial-gradient(ellipse 70% 50% at 100% 0%,    rgba(46,64,87,0.22)    0%, transparent 55%),\n    radial-gradient(ellipse 50% 40% at 0%   100%,  rgba(11,110,110,0.16)  0%, transparent 55%),\n    radial-gradient(ellipse 40% 35% at 45%  55%,   rgba(125,60,152,0.07)  0%, transparent 60%);\n}\n\n/* ── LAYOUT ── */\n.page { position: relative; z-index: 1; }\n.section { padding: 7rem 0; border-bottom: 0.5px solid var(--b1); }\n.section:last-child { border-bottom: none; }\n.container { max-width: 1320px; margin: 0 auto; padding: 0 3rem; }\n\n/* ── TYPOGRAPHY SYSTEM ── */\n.eyebrow {\n  font-family: \u0027JetBrains Mono\u0027, monospace;\n  font-size: 0.58rem; letter-spacing: 0.42em; text-transform: uppercase;\n  color: var(--gold); display: block; margin-bottom: 1.2rem; opacity: 0.75;\n}\n.section-title {\n  font-family: \u0027Space Grotesk\u0027, sans-serif; font-weight: 700;\n  font-size: clamp(1.6rem, 3vw, 2.4rem);\n  letter-spacing: 0.06em; line-height: 1.1; color: var(--t1);\n  margin-bottom: 0.8rem;\n}\n.section-sub {\n  font-size: 1.05rem; color: var(--t2);\n  font-style: italic; line-height: 1.75;\n  max-width: 580px;\n}\n.rule-line {\n  width: 100%; height: 0.5px; background: var(--b2);\n  margin: 2.5rem 0;\n}\n.label {\n  font-family: \u0027JetBrains Mono\u0027, monospace;\n  font-size: 0.5rem; letter-spacing: 0.28em;\n  text-transform: uppercase; color: var(--t3);\n}\n.label-row {\n  display: flex; align-items: center; gap: 1rem;\n  margin-bottom: 1.8rem;\n}\n.label-row::after { content:\u0027\u0027; flex:1; height:0.5px; background:var(--b1); }\n\n/* ── ANIMATIONS ── */\n@keyframes fadeUp {\n  from { opacity:0; transform:translateY(22px); }\n  to   { opacity:1; transform:translateY(0); }\n}\n.fade-up { opacity:0; animation: fadeUp 0.7s cubic-bezier(0.22,1,0.36,1) forwards; }\n.d1{animation-delay:.05s} .d2{animation-delay:.12s} .d3{animation-delay:.19s}\n.d4{animation-delay:.26s} .d5{animation-delay:.33s} .d6{animation-delay:.40s}\n.d7{animation-delay:.47s} .d8{animation-delay:.54s}\n\n/* ══════════════════════════════════════\n   SECTION 01 — COVER\n══════════════════════════════════════ */\n.cover {\n  min-height: 100vh;\n  display: flex; align-items: center;\n  position: relative; overflow: hidden;\n  border-bottom: 0.5px solid var(--b1);\n  padding: 0;\n}\n\n/* Large ghost hex behind cover */\n.cover-hex-bg {\n  position: absolute; right: -80px; top: 50%;\n  transform: translateY(-50%);\n  opacity: 0.04; pointer-events: none;\n}\n\n.cover-inner {\n  max-width: 1320px; margin: 0 auto; padding: 0 3rem;\n  display: grid; grid-template-columns: 1fr 1fr;\n  gap: 6rem; align-items: center; width: 100%;\n}\n\n.cover-left { }\n.cover-kicker {\n  font-family: \u0027JetBrains Mono\u0027, monospace;\n  font-size: 0.58rem; letter-spacing: 0.45em;\n  color: var(--gold); text-transform: uppercase;\n  display: flex; align-items: center; gap: 1rem;\n  margin-bottom: 2rem; opacity: 0.7;\n}\n.cover-kicker::before { content:\u0027\u0027; width:32px; height:0.5px; background:var(--gold); }\n\n.cover-left h1 {\n  font-family: \u0027Space Grotesk\u0027, sans-serif; font-weight: 900;\n  font-size: clamp(3.5rem, 6vw, 6rem);\n  letter-spacing: 0.04em; line-height: 0.92;\n  color: var(--t1); margin-bottom: 1.2rem;\n}\n.cover-left h1 .sift {\n  display: block;\n  font-weight: 500; font-style: normal;\n  font-family: \u0027IBM Plex Sans\u0027, sans-serif;\n  font-size: 0.58em; letter-spacing: 0.28em; text-transform: uppercase;\n  color: var(--gold); margin-top: 0.1em;\n}\n.cover-tagline {\n  font-size: 1.1rem; color: var(--t2);\n  font-weight: 400; line-height: 1.75;\n  max-width: 420px; margin-bottom: 2.5rem;\n}\n.cover-meta {\n  display: flex; gap: 2rem; flex-wrap: wrap;\n}\n.cover-meta-item {\n  font-family: \u0027JetBrains Mono\u0027, monospace;\n  font-size: 0.52rem; letter-spacing: 0.2em;\n  color: var(--t3); text-transform: uppercase;\n}\n.cover-meta-item strong {\n  display: block; font-size: 0.95rem;\n  font-family: \u0027Space Grotesk\u0027, sans-serif; letter-spacing: 0.1em;\n  color: var(--t1); font-weight: 600; margin-top: 4px;\n}\n\n.cover-right {\n  display: flex; flex-direction: column;\n  align-items: center; justify-content: center;\n  gap: 2.5rem;\n}\n.cover-mark { position: relative; }\n.cover-mark-glow {\n  position: absolute; inset: -40px;\n  background: radial-gradient(ellipse 60% 60% at 50% 50%, rgba(225,185,68,0.12) 0%, transparent 70%);\n  pointer-events: none;\n  animation: breathe 4s ease-in-out infinite;\n}\n@keyframes breathe {\n  0%,100% { opacity:0.6; transform:scale(1); }\n  50%      { opacity:1;   transform:scale(1.05); }\n}\n.cover-wordmark { text-align: center; }\n.cover-wordmark .cw-main {\n  font-family: \u0027Space Grotesk\u0027, sans-serif; font-weight: 700;\n  font-size: 1.8rem; letter-spacing: 0.18em; color: var(--t1);\n  display: block; line-height: 1;\n}\n.cover-wordmark .cw-main span { color: var(--gold); }\n.cover-wordmark .cw-sub {\n  font-family: \u0027JetBrains Mono\u0027, monospace;\n  font-size: 0.48rem; letter-spacing: 0.38em;\n  text-transform: uppercase; color: var(--teal);\n  display: block; margin-top: 10px; opacity: 0.7;\n}\n.cover-wordmark .cw-tagline {\n  font-family: \u0027IBM Plex Sans\u0027, sans-serif;\n  font-size: 0.82rem; font-weight: 500;\n  color: var(--t3); display: block; margin-top: 8px;\n  letter-spacing: 0.06em;\n}\n\n/* ══════════════════════════════════════\n   SECTION 02 — LOGO SYSTEM\n══════════════════════════════════════ */\n.logo-showcase {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  gap: 2px; background: var(--b1);\n  border-radius: 16px; overflow: hidden;\n  border: 0.5px solid var(--b1);\n}\n.logo-panel {\n  padding: 3.5rem 2rem;\n  display: flex; flex-direction: column;\n  align-items: center; gap: 2rem;\n  min-height: 280px; position: relative;\n  transition: background 0.3s;\n}\n.logo-panel:hover { background: var(--raised); }\n.logo-panel .lp-label {\n  position: absolute; top: 16px; left: 18px;\n  font-family: \u0027JetBrains Mono\u0027, monospace;\n  font-size: 0.46rem; letter-spacing: 0.2em;\n  color: var(--t4); text-transform: uppercase;\n}\n.logo-panel svg { transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1); }\n.logo-panel:hover svg { transform: scale(1.06); }\n.lp-name {\n  font-family: \u0027Space Grotesk\u0027, sans-serif; font-weight: 700;\n  letter-spacing: 0.14em; text-align: center;\n  font-size: 1.1rem; line-height: 1;\n}\n.lp-sub {\n  font-family: \u0027JetBrains Mono\u0027, monospace;\n  font-size: 0.44rem; letter-spacing: 0.26em;\n  text-transform: uppercase; margin-top: 7px;\n  display: block; opacity: 0.4;\n}\n\n/* Clear space diagram */\n.clear-space-demo {\n  display: flex; align-items: center; justify-content: center;\n  gap: 4rem; padding: 3rem; background: var(--surface);\n  border-radius: 14px; border: 0.5px solid var(--b1);\n  margin-top: 2px;\n}\n.cs-wrap {\n  position: relative; display: inline-flex;\n  align-items: center; justify-content: center;\n}\n.cs-zone {\n  position: absolute;\n  border: 0.5px dashed rgba(225,185,68,0.25);\n  border-radius: 2px;\n  pointer-events: none;\n}\n.cs-label-box {\n  font-family: \u0027JetBrains Mono\u0027, monospace;\n  font-size: 0.46rem; letter-spacing: 0.16em;\n  color: var(--t3); max-width: 240px; line-height: 1.7;\n}\n.cs-label-box strong {\n  font-family: \u0027Space Grotesk\u0027, sans-serif; font-size: 0.75rem;\n  letter-spacing: 0.1em; color: var(--t1);\n  display: block; margin-bottom: 6px;\n}\n\n/* ══════════════════════════════════════\n   SECTION 03 — COLOR SYSTEM\n══════════════════════════════════════ */\n.color-hero {\n  display: flex; height: 72px;\n  border-radius: 10px; overflow: hidden;\n  border: 0.5px solid var(--b1);\n  margin-bottom: 3rem;\n}\n.color-hero div { flex: 1; transition: flex 0.3s ease; cursor: default; }\n.color-hero div:hover { flex: 2.2; }\n\n.color-grid {\n  display: grid; grid-template-columns: repeat(3, 1fr);\n  gap: 12px; margin-bottom: 3rem;\n}\n.color-card {\n  border-radius: 12px; overflow: hidden;\n  border: 0.5px solid var(--b1);\n}\n.color-card .cc-swatch { height: 80px; }\n.color-card .cc-body { padding: 14px 16px; background: var(--surface); }\n.color-card .cc-name {\n  font-family: \u0027Space Grotesk\u0027, sans-serif; font-size: 0.75rem;\n  font-weight: 600; letter-spacing: 0.1em; color: var(--t1);\n  margin-bottom: 3px;\n}\n.color-card .cc-hex {\n  font-family: \u0027JetBrains Mono\u0027, monospace;\n  font-size: 0.52rem; color: var(--gold); letter-spacing: 0.06em;\n  margin-bottom: 6px;\n}\n.color-card .cc-role {\n  font-size: 0.72rem; color: var(--t2); line-height: 1.5;\n}\n.color-card .cc-use {\n  font-family: \u0027JetBrains Mono\u0027, monospace;\n  font-size: 0.44rem; letter-spacing: 0.18em;\n  text-transform: uppercase; color: var(--t4);\n  margin-top: 8px;\n}\n\n/* Neutral ramp */\n.neutral-ramp {\n  display: grid; grid-template-columns: repeat(5, 1fr);\n  gap: 2px; border-radius: 10px; overflow: hidden;\n  border: 0.5px solid var(--b1);\n}\n.nr-cell { padding: 18px 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }\n.nr-dot { width: 28px; height: 28px; border-radius: 50%; border: 0.5px solid rgba(255,255,255,0.08); }\n.nr-label { font-family:\u0027JetBrains Mono\u0027,monospace; font-size:0.44rem; letter-spacing:0.1em; color:var(--t4); }\n\n/* ══════════════════════════════════════\n   SECTION 04 — TYPOGRAPHY\n══════════════════════════════════════ */\n.type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; background:var(--b1); border-radius:14px; overflow:hidden; border:0.5px solid var(--b1); margin-bottom: 3rem; }\n.type-panel { padding: 3rem; background: var(--surface); }\n.type-specimen { margin-bottom: 2.5rem; }\n.type-specimen:last-child { margin-bottom: 0; }\n.ts-meta { margin-bottom: 8px; }\n.ts-meta .ts-name { font-family:\u0027JetBrains Mono\u0027,monospace; font-size:0.48rem; letter-spacing:0.22em; color:var(--t3); text-transform:uppercase; }\n.ts-meta .ts-detail { font-family:\u0027JetBrains Mono\u0027,monospace; font-size:0.44rem; letter-spacing:0.14em; color:var(--t4); margin-top:2px; }\n\n.type-scale { display:flex; flex-direction:column; gap:1rem; }\n.ts-row { display:flex; align-items:baseline; gap:1.5rem; padding-bottom:1rem; border-bottom:0.5px solid var(--b1); }\n.ts-row:last-child { border-bottom:none; }\n.ts-size { font-family:\u0027JetBrains Mono\u0027,monospace; font-size:0.44rem; letter-spacing:0.1em; color:var(--t4); width:32px; flex-shrink:0; }\n\n/* ══════════════════════════════════════\n   SECTION 05 — KHATAM ANATOMY\n══════════════════════════════════════ */\n.anatomy-wrap {\n  display: grid; grid-template-columns: 1fr 1fr;\n  gap: 4rem; align-items: center;\n}\n.anatomy-diagram { position: relative; display:flex; align-items:center; justify-content:center; }\n.anatomy-callout {\n  display: flex; flex-direction: column; gap: 1rem;\n}\n.callout-item {\n  display: flex; gap: 1.2rem; align-items: flex-start;\n  padding: 14px 16px; border-radius: 9px;\n  background: var(--surface); border: 0.5px solid var(--b1);\n  transition: border-color 0.2s;\n}\n.callout-item:hover { border-color: var(--b2); }\n.callout-dot {\n  width: 12px; height: 12px; border-radius: 50%;\n  flex-shrink: 0; margin-top: 3px;\n}\n.callout-title {\n  font-family: \u0027Space Grotesk\u0027, sans-serif; font-size: 0.75rem;\n  font-weight: 600; letter-spacing: 0.1em; color: var(--t1);\n  margin-bottom: 3px;\n}\n.callout-desc { font-size: 0.82rem; color: var(--t2); line-height: 1.6; }\n\n/* ══════════════════════════════════════\n   SECTION 06 — USAGE \u0026 MISUSE\n══════════════════════════════════════ */\n.usage-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom: 2rem; }\n.usage-card {\n  border-radius:12px; overflow:hidden;\n  border: 0.5px solid var(--b1);\n}\n.usage-card .uc-preview {\n  height: 160px; display:flex; align-items:center; justify-content:center;\n  position: relative;\n}\n.usage-card .uc-preview .uc-tag {\n  position:absolute; top:10px; left:12px;\n  font-family:\u0027JetBrains Mono\u0027,monospace;\n  font-size:0.44rem; letter-spacing:0.18em;\n  text-transform:uppercase; padding:3px 8px;\n  border-radius:3px; font-weight:500;\n}\n.usage-card .uc-body { padding:14px 16px; background:var(--surface); }\n.usage-card .uc-title { font-family:\u0027Space Grotesk\u0027,sans-serif; font-size:0.75rem; font-weight:600; letter-spacing:0.1em; margin-bottom:5px; }\n.usage-card .uc-text { font-size:0.78rem; color:var(--t2); line-height:1.55; }\n\n/* ══════════════════════════════════════\n   SECTION 07 — MOTION PRINCIPLES\n══════════════════════════════════════ */\n.motion-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }\n.motion-card {\n  padding:2rem; border-radius:12px; background:var(--surface);\n  border:0.5px solid var(--b1); display:flex; flex-direction:column; gap:1.2rem;\n}\n.motion-icon { width:48px; height:48px; display:flex; align-items:center; justify-content:center; border-radius:8px; }\n.motion-title { font-family:\u0027Space Grotesk\u0027,sans-serif; font-size:0.85rem; font-weight:600; letter-spacing:0.12em; }\n.motion-desc { font-size:0.82rem; color:var(--t2); line-height:1.6; }\n.motion-spec { font-family:\u0027JetBrains Mono\u0027,monospace; font-size:0.44rem; letter-spacing:0.16em; color:var(--t4); text-transform:uppercase; margin-top:auto; }\n\n/* ══════════════════════════════════════\n   SECTION 08 — BRAND IN USE\n══════════════════════════════════════ */\n.mockup-grid { display:grid; grid-template-columns:1fr 1fr; gap:2px; background:var(--b1); border-radius:16px; overflow:hidden; border:0.5px solid var(--b1); }\n.mockup-cell { position:relative; overflow:hidden; }\n.mockup-cell .mc-label {\n  position:absolute; top:14px; left:16px;\n  font-family:\u0027JetBrains Mono\u0027,monospace;\n  font-size:0.46rem; letter-spacing:0.2em;\n  color:var(--t4); text-transform:uppercase; z-index:2;\n}\n\n/* badge component */\n.badge-row { display:flex; gap:8px; flex-wrap:wrap; margin-top: 1.5rem; }\n.badge {\n  display:inline-flex; align-items:center; gap:5px;\n  padding:5px 12px; border-radius:4px;\n  font-family:\u0027JetBrains Mono\u0027,monospace;\n  font-size:0.5rem; letter-spacing:0.14em;\n  text-transform:uppercase; font-weight:500;\n}\n\n/* ══════════════════════════════════════\n   SECTION 09 — VOICE \u0026 TONE\n══════════════════════════════════════ */\n.voice-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }\n.voice-card { padding:2rem; border-radius:12px; background:var(--surface); border:0.5px solid var(--b1); }\n.voice-tag { font-family:\u0027JetBrains Mono\u0027,monospace; font-size:0.48rem; letter-spacing:0.2em; color:var(--t3); text-transform:uppercase; margin-bottom:1rem; }\n.voice-example { font-size:1.1rem; color:var(--t1); font-style:italic; line-height:1.65; margin-bottom:0.8rem; }\n.voice-note { font-family:\u0027JetBrains Mono\u0027,monospace; font-size:0.46rem; letter-spacing:0.14em; color:var(--t4); }\n\n\n\n\n/* ── LOGO ORBIT HOVER ANIMATION ── */\n.orbit-logo {\n  overflow: visible;\n}\n\n.orbit-logo .orbit-ring {\n  will-change: transform;\n}\n\n/* ── RESPONSIVE ── */\n@media (max-width:1024px) {\n  .cover-inner { grid-template-columns:1fr; gap:4rem; }\n  .cover-right { order:-1; }\n  .logo-showcase { grid-template-columns:repeat(2,1fr); }\n  .color-grid { grid-template-columns:repeat(2,1fr); }\n  .anatomy-wrap { grid-template-columns:1fr; }\n  .type-grid { grid-template-columns:1fr; }\n  .usage-grid { grid-template-columns:1fr 1fr; }\n  .mockup-grid { grid-template-columns:1fr; }\n}\n@media (max-width:640px) {\n  .container { padding:0 1.4rem; }\n  .logo-showcase { grid-template-columns:1fr; }\n  .color-grid { grid-template-columns:1fr; }\n  .usage-grid,.motion-grid { grid-template-columns:1fr; }\n  .neutral-ramp { grid-template-columns:repeat(5,1fr); }\n  .cover-left h1 { font-size:2.8rem; }\n  .section { padding:5rem 0; }\n}";
+const BRAND_IDENTITY_MARKUP = "\u003cdiv class=\"page\"\u003e\n\n\u003c!-- ══════════════════════════════════════\n     COVER\n══════════════════════════════════════ --\u003e\n\u003cdiv class=\"cover\"\u003e\n\n  \u003cdiv class=\"cover-inner\"\u003e\n    \u003cdiv class=\"cover-left\"\u003e\n      \u003cdiv class=\"cover-kicker fade-up d1\"\u003eBrand Identity System · 2026\u003c/div\u003e\n      \u003ch1 class=\"fade-up d2\"\u003eINTEL\u003cspan class=\"sift\"\u003eSift\u003c/span\u003e\u003c/h1\u003e\n      \u003cp class=\"cover-tagline fade-up d3\"\u003eWhere intelligence meets the art of crafted design language — sifting through noise to surface what is actionable, precise, and true.\u003c/p\u003e\n      \u003cdiv class=\"cover-meta fade-up d4\"\u003e\n        \u003cdiv class=\"cover-meta-item\"\u003eMark\u003cstrong\u003eThe Khatam\u003c/strong\u003e\u003c/div\u003e\n        \u003cdiv class=\"cover-meta-item\"\u003ePalettes\u003cstrong\u003e4 Color Sets\u003c/strong\u003e\u003c/div\u003e\n        \u003cdiv class=\"cover-meta-item\"\u003eDisplay\u003cstrong\u003eSpace Grotesk\u003c/strong\u003e\u003c/div\u003e\n        \u003cdiv class=\"cover-meta-item\"\u003eMood\u003cstrong\u003eDark Jewel\u003c/strong\u003e\u003c/div\u003e\n      \u003c/div\u003e\n    \u003c/div\u003e\n    \u003cdiv class=\"cover-right fade-up d3\"\u003e\n      \u003cdiv class=\"cover-mark\"\u003e\n        \u003cdiv class=\"cover-mark-glow\"\u003e\u003c/div\u003e\n        \u003c!-- Primary Khatam mark — large --\u003e\n        \u003csvg class=\"orbit-logo\" width=\"200\" height=\"200\" viewBox=\"0 0 200 200\" fill=\"none\" aria-label=\"Intel Sift logo\"\u003e\n          \u003cg transform=\"translate(100,100)\"\u003e\n            \u003c!-- Outer ring: rotates around the exact center --\u003e\n            \u003cg class=\"orbit-ring\"\u003e\n              \u003cpolygon points=\"0,-28 24.2,-14 24.2,14 0,28 -24.2,14 -24.2,-14\" fill=\"#2E4057\" stroke=\"#3D5166\" stroke-width=\"0.75\" transform=\"translate(0,-52.8)\"/\u003e\n              \u003cpolygon points=\"0,-28 24.2,-14 24.2,14 0,28 -24.2,14 -24.2,-14\" fill=\"#1A1A2E\" stroke=\"#2E4057\" stroke-width=\"0.75\" transform=\"translate(45.7,-26.4)\"/\u003e\n              \u003cpolygon points=\"0,-28 24.2,-14 24.2,14 0,28 -24.2,14 -24.2,-14\" fill=\"#2E4057\" stroke=\"#3D5166\" stroke-width=\"0.75\" transform=\"translate(45.7,26.4)\"/\u003e\n              \u003cpolygon points=\"0,-28 24.2,-14 24.2,14 0,28 -24.2,14 -24.2,-14\" fill=\"#1A1A2E\" stroke=\"#2E4057\" stroke-width=\"0.75\" transform=\"translate(0,52.8)\"/\u003e\n              \u003cpolygon points=\"0,-28 24.2,-14 24.2,14 0,28 -24.2,14 -24.2,-14\" fill=\"#2E4057\" stroke=\"#3D5166\" stroke-width=\"0.75\" transform=\"translate(-45.7,26.4)\"/\u003e\n              \u003cpolygon points=\"0,-28 24.2,-14 24.2,14 0,28 -24.2,14 -24.2,-14\" fill=\"#1A1A2E\" stroke=\"#2E4057\" stroke-width=\"0.75\" transform=\"translate(-45.7,-26.4)\"/\u003e\n            \u003c/g\u003e\n\n            \u003c!-- Center cell: stays fixed --\u003e\n            \u003cpolygon points=\"0,-28 24.2,-14 24.2,14 0,28 -24.2,14 -24.2,-14\" fill=\"#0B6E6E\" stroke=\"#E1B944\" stroke-width=\"1.5\"/\u003e\n          \u003c/g\u003e\n        \u003c/svg\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"cover-wordmark\"\u003e\n        \u003cspan class=\"cw-main\"\u003eINTEL \u003cspan\u003eSIFT\u003c/span\u003e\u003c/span\u003e\n        \u003cspan class=\"cw-sub\"\u003eIntelligence · Filtered · Actionable\u003c/span\u003e\n        \u003cspan class=\"cw-tagline\"\u003eSifting through the noise of global intelligence\u003c/span\u003e\n      \u003c/div\u003e\n    \u003c/div\u003e\n  \u003c/div\u003e\n\u003c/div\u003e\n\n\u003c!-- ══════════════════════════════════════\n     02 — LOGO SYSTEM\n══════════════════════════════════════ --\u003e\n\u003cdiv class=\"section\"\u003e\n  \u003cdiv class=\"container\"\u003e\n    \u003cspan class=\"eyebrow fade-up d1\"\u003e02 — Logo System\u003c/span\u003e\n    \u003ch2 class=\"section-title fade-up d2\"\u003eThe Khatam Mark\u003c/h2\u003e\n    \u003cp class=\"section-sub fade-up d3\"\u003eMarquetry-inspired inlay — a field of data cells where the signal burns gold at the center. Every cell is a data point. Most are noise. One is truth.\u003c/p\u003e\n    \u003cdiv class=\"rule-line\"\u003e\u003c/div\u003e\n\n    \u003cdiv class=\"label-row fade-up d1\"\u003e\u003cspan class=\"label\"\u003ePrimary Configurations\u003c/span\u003e\u003c/div\u003e\n    \u003cdiv class=\"logo-showcase fade-up d2\"\u003e\n\n      \u003c!-- Primary dark --\u003e\n      \u003cdiv class=\"logo-panel\" style=\"background:#0F1315;\"\u003e\n        \u003cspan class=\"lp-label\"\u003ePrimary · Dark\u003c/span\u003e\n        \u003csvg width=\"100\" height=\"100\" viewBox=\"0 0 130 130\" fill=\"none\"\u003e\n          \u003cg transform=\"translate(65,65)\"\u003e\n            \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#0B6E6E\" stroke=\"#E1B944\" stroke-width=\"1.2\"/\u003e\n            \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#2E4057\" stroke=\"#3D5166\" stroke-width=\"0.6\" transform=\"translate(0,-41.5)\"/\u003e\n            \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#1A1A2E\" stroke=\"#2E4057\" stroke-width=\"0.6\" transform=\"translate(35.9,-20.8)\"/\u003e\n            \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#2E4057\" stroke=\"#3D5166\" stroke-width=\"0.6\" transform=\"translate(35.9,20.8)\"/\u003e\n            \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#1A1A2E\" stroke=\"#2E4057\" stroke-width=\"0.6\" transform=\"translate(0,41.5)\"/\u003e\n            \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#2E4057\" stroke=\"#3D5166\" stroke-width=\"0.6\" transform=\"translate(-35.9,20.8)\"/\u003e\n            \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#1A1A2E\" stroke=\"#2E4057\" stroke-width=\"0.6\" transform=\"translate(-35.9,-20.8)\"/\u003e\n          \u003c/g\u003e\n        \u003c/svg\u003e\n        \u003cdiv\u003e\n          \u003cdiv class=\"lp-name\" style=\"color:#EAE0D5;\"\u003eINTEL \u003cspan style=\"color:#E1B944;\"\u003eSIFT\u003c/span\u003e\u003c/div\u003e\n          \u003cspan class=\"lp-sub\" style=\"color:#0B6E6E;\"\u003eOn dark surfaces\u003c/span\u003e\n        \u003c/div\u003e\n      \u003c/div\u003e\n\n      \u003c!-- Jewel accent --\u003e\n      \u003cdiv class=\"logo-panel\" style=\"background:#0B1215;\"\u003e\n        \u003cspan class=\"lp-label\"\u003eJewel Accent · Dark\u003c/span\u003e\n        \u003csvg width=\"100\" height=\"100\" viewBox=\"0 0 130 130\" fill=\"none\"\u003e\n          \u003cg transform=\"translate(65,65)\"\u003e\n            \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#0B6E6E\" stroke=\"#E1B944\" stroke-width=\"1.2\"/\u003e\n            \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#7D3C98\" stroke=\"#E1B944\" stroke-width=\"0.6\" transform=\"translate(0,-41.5)\"/\u003e\n            \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#2E4057\" stroke=\"#0B6E6E\" stroke-width=\"0.6\" transform=\"translate(35.9,-20.8)\"/\u003e\n            \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#7D3C98\" stroke=\"#BA4A00\" stroke-width=\"0.6\" transform=\"translate(35.9,20.8)\"/\u003e\n            \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#2E4057\" stroke=\"#0B6E6E\" stroke-width=\"0.6\" transform=\"translate(0,41.5)\"/\u003e\n            \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#7D3C98\" stroke=\"#E1B944\" stroke-width=\"0.6\" transform=\"translate(-35.9,20.8)\"/\u003e\n            \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#2E4057\" stroke=\"#0B6E6E\" stroke-width=\"0.6\" transform=\"translate(-35.9,-20.8)\"/\u003e\n          \u003c/g\u003e\n        \u003c/svg\u003e\n        \u003cdiv\u003e\n          \u003cdiv class=\"lp-name\" style=\"color:#EAE0D5;\"\u003eINTEL \u003cspan style=\"color:#E1B944;\"\u003eSIFT\u003c/span\u003e\u003c/div\u003e\n          \u003cspan class=\"lp-sub\" style=\"color:#7D3C98;\"\u003eFull jewel palette\u003c/span\u003e\n        \u003c/div\u003e\n      \u003c/div\u003e\n\n      \u003c!-- Light --\u003e\n      \u003cdiv class=\"logo-panel\" style=\"background:#F0E6D3;\"\u003e\n        \u003cspan class=\"lp-label\" style=\"color:rgba(0,0,0,0.25);\"\u003ePrimary · Light\u003c/span\u003e\n        \u003csvg width=\"100\" height=\"100\" viewBox=\"0 0 130 130\" fill=\"none\"\u003e\n          \u003cg transform=\"translate(65,65)\"\u003e\n            \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#0B6E6E\" stroke=\"#BA4A00\" stroke-width=\"1.2\"/\u003e\n            \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#D0ECE7\" stroke=\"#0B6E6E\" stroke-width=\"0.6\" transform=\"translate(0,-41.5)\"/\u003e\n            \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#EAF0F6\" stroke=\"#2E4057\" stroke-width=\"0.6\" transform=\"translate(35.9,-20.8)\"/\u003e\n            \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#D0ECE7\" stroke=\"#0B6E6E\" stroke-width=\"0.6\" transform=\"translate(35.9,20.8)\"/\u003e\n            \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#EAF0F6\" stroke=\"#2E4057\" stroke-width=\"0.6\" transform=\"translate(0,41.5)\"/\u003e\n            \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#D0ECE7\" stroke=\"#0B6E6E\" stroke-width=\"0.6\" transform=\"translate(-35.9,20.8)\"/\u003e\n            \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#EAF0F6\" stroke=\"#2E4057\" stroke-width=\"0.6\" transform=\"translate(-35.9,-20.8)\"/\u003e\n          \u003c/g\u003e\n        \u003c/svg\u003e\n        \u003cdiv\u003e\n          \u003cdiv class=\"lp-name\" style=\"color:#17202A;\"\u003eINTEL \u003cspan style=\"color:#BA4A00;\"\u003eSIFT\u003c/span\u003e\u003c/div\u003e\n          \u003cspan class=\"lp-sub\" style=\"color:#0B6E6E;\"\u003eOn light surfaces\u003c/span\u003e\n        \u003c/div\u003e\n      \u003c/div\u003e\n\n    \u003c/div\u003e\n\n    \u003c!-- Clear space --\u003e\n    \u003cdiv class=\"label-row\" style=\"margin-top:2rem;\"\u003e\u003cspan class=\"label\"\u003eClear Space \u0026 Sizing\u003c/span\u003e\u003c/div\u003e\n    \u003cdiv class=\"clear-space-demo fade-up d3\"\u003e\n      \u003cdiv class=\"cs-wrap\"\u003e\n        \u003cdiv class=\"cs-zone\" style=\"inset:-30px;\"\u003e\u003c/div\u003e\n        \u003csvg width=\"80\" height=\"80\" viewBox=\"0 0 130 130\" fill=\"none\"\u003e\n          \u003cg transform=\"translate(65,65)\"\u003e\n            \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#0B6E6E\" stroke=\"#E1B944\" stroke-width=\"1.2\"/\u003e\n            \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#2E4057\" stroke=\"#3D5166\" stroke-width=\"0.6\" transform=\"translate(0,-41.5)\"/\u003e\n            \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#1A1A2E\" stroke=\"#2E4057\" stroke-width=\"0.6\" transform=\"translate(35.9,-20.8)\"/\u003e\n            \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#2E4057\" stroke=\"#3D5166\" stroke-width=\"0.6\" transform=\"translate(35.9,20.8)\"/\u003e\n            \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#1A1A2E\" stroke=\"#2E4057\" stroke-width=\"0.6\" transform=\"translate(0,41.5)\"/\u003e\n            \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#2E4057\" stroke=\"#3D5166\" stroke-width=\"0.6\" transform=\"translate(-35.9,20.8)\"/\u003e\n            \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#1A1A2E\" stroke=\"#2E4057\" stroke-width=\"0.6\" transform=\"translate(-35.9,-20.8)\"/\u003e\n          \u003c/g\u003e\n        \u003c/svg\u003e\n        \u003c!-- dimension arrows --\u003e\n        \u003csvg style=\"position:absolute;inset:-40px;pointer-events:none;overflow:visible;\" width=\"160\" height=\"160\" viewBox=\"0 0 160 160\"\u003e\n          \u003cline x1=\"10\" y1=\"80\" x2=\"22\" y2=\"80\" stroke=\"rgba(225,185,68,0.4)\" stroke-width=\"0.75\"/\u003e\n          \u003cline x1=\"138\" y1=\"80\" x2=\"150\" y2=\"80\" stroke=\"rgba(225,185,68,0.4)\" stroke-width=\"0.75\"/\u003e\n          \u003ctext x=\"80\" y=\"12\" text-anchor=\"middle\" font-family=\"monospace\" font-size=\"7\" fill=\"rgba(225,185,68,0.5)\"\u003e1× hex width\u003c/text\u003e\n        \u003c/svg\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"cs-label-box\"\u003e\n        \u003cstrong\u003eClear Space Rule\u003c/strong\u003e\n        Maintain a minimum clear space equal to \u003cem style=\"color:var(--gold);\"\u003eone full hex cell width\u003c/em\u003e on all sides of the mark. This space must be free of all other graphic elements, text, and edge of format.\n        \u003cbr\u003e\u003cbr\u003e\n        \u003cstrong style=\"margin-top:1rem;\"\u003eMinimum Sizes\u003c/strong\u003e\n        Screen: \u003cspan style=\"color:var(--gold);\"\u003e32px\u003c/span\u003e mark-only · \u003cspan style=\"color:var(--gold);\"\u003e120px\u003c/span\u003e with wordmark\u003cbr\u003e\n        Print: \u003cspan style=\"color:var(--gold);\"\u003e8mm\u003c/span\u003e mark-only · \u003cspan style=\"color:var(--gold);\"\u003e30mm\u003c/span\u003e with wordmark\u003cbr\u003e\n        Favicon / app icon: \u003cspan style=\"color:var(--gold);\"\u003e16px\u003c/span\u003e minimum (mark only)\n      \u003c/div\u003e\n    \u003c/div\u003e\n  \u003c/div\u003e\n\u003c/div\u003e\n\n\u003c!-- ══════════════════════════════════════\n     03 — COLOR SYSTEM\n══════════════════════════════════════ --\u003e\n\u003cdiv class=\"section\"\u003e\n  \u003cdiv class=\"container\"\u003e\n    \u003cspan class=\"eyebrow fade-up d1\"\u003e03 — Color System\u003c/span\u003e\n    \u003ch2 class=\"section-title fade-up d2\"\u003eDark Base · Jewel Accents\u003c/h2\u003e\n    \u003cp class=\"section-sub fade-up d3\"\u003eA near-void background against which jewel tones — teal, violet, flame, gold — burn like signal cells in the Khatam grid. Color means something here.\u003c/p\u003e\n    \u003cdiv class=\"rule-line\"\u003e\u003c/div\u003e\n\n    \u003c!-- Full bar --\u003e\n    \u003cdiv class=\"color-hero fade-up d1\"\u003e\n      \u003cdiv style=\"background:#060809;\"\u003e\u003c/div\u003e\n      \u003cdiv style=\"background:#0B0E10;\"\u003e\u003c/div\u003e\n      \u003cdiv style=\"background:#0F1315;\"\u003e\u003c/div\u003e\n      \u003cdiv style=\"background:#1A1A2E;\"\u003e\u003c/div\u003e\n      \u003cdiv style=\"background:#2E4057;\"\u003e\u003c/div\u003e\n      \u003cdiv style=\"background:#5D6D7E;\"\u003e\u003c/div\u003e\n      \u003cdiv style=\"background:#0B6E6E;\"\u003e\u003c/div\u003e\n      \u003cdiv style=\"background:#E1B944;\"\u003e\u003c/div\u003e\n      \u003cdiv style=\"background:#7D3C98;\"\u003e\u003c/div\u003e\n      \u003cdiv style=\"background:#BA4A00;\"\u003e\u003c/div\u003e\n      \u003cdiv style=\"background:#F2E8DA;\"\u003e\u003c/div\u003e\n    \u003c/div\u003e\n\n    \u003cdiv class=\"label-row\"\u003e\u003cspan class=\"label\"\u003eJewel Accent Colors\u003c/span\u003e\u003c/div\u003e\n    \u003cdiv class=\"color-grid fade-up d2\"\u003e\n      \u003cdiv class=\"color-card\"\u003e\n        \u003cdiv class=\"cc-swatch\" style=\"background:#E1B944;\"\u003e\u003c/div\u003e\n        \u003cdiv class=\"cc-body\"\u003e\n          \u003cdiv class=\"cc-name\"\u003eDinar Gold\u003c/div\u003e\n          \u003cdiv class=\"cc-hex\"\u003e#E1B944\u003c/div\u003e\n          \u003cdiv class=\"cc-role\"\u003eThe signal cell. The one truth in a field of noise. Primary accent — never overused.\u003c/div\u003e\n          \u003cdiv class=\"cc-use\"\u003eSignal · CTA · Center mark · Alert highlight\u003c/div\u003e\n        \u003c/div\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"color-card\"\u003e\n        \u003cdiv class=\"cc-swatch\" style=\"background:#0B6E6E;\"\u003e\u003c/div\u003e\n        \u003cdiv class=\"cc-body\"\u003e\n          \u003cdiv class=\"cc-name\"\u003eQanat Teal\u003c/div\u003e\n          \u003cdiv class=\"cc-hex\"\u003e#0B6E6E\u003c/div\u003e\n          \u003cdiv class=\"cc-role\"\u003eAncient water channels — intelligence flowing through hidden paths. The center hex fill.\u003c/div\u003e\n          \u003cdiv class=\"cc-use\"\u003eLogo center · Secure state · Verified · Active\u003c/div\u003e\n        \u003c/div\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"color-card\"\u003e\n        \u003cdiv class=\"cc-swatch\" style=\"background:#7D3C98;\"\u003e\u003c/div\u003e\n        \u003cdiv class=\"cc-body\"\u003e\n          \u003cdiv class=\"cc-name\"\u003eSilk Violet\u003c/div\u003e\n          \u003cdiv class=\"cc-hex\"\u003e#7D3C98\u003c/div\u003e\n          \u003cdiv class=\"cc-role\"\u003eSilk Road dyed fabric — rare, precious, never commonplace. Secondary signal state.\u003c/div\u003e\n          \u003cdiv class=\"cc-use\"\u003eIntel classification · Premium · Elevated state\u003c/div\u003e\n        \u003c/div\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"color-card\"\u003e\n        \u003cdiv class=\"cc-swatch\" style=\"background:#BA4A00;\"\u003e\u003c/div\u003e\n        \u003cdiv class=\"cc-body\"\u003e\n          \u003cdiv class=\"cc-name\"\u003eZoroaster Flame\u003c/div\u003e\n          \u003cdiv class=\"cc-hex\"\u003e#BA4A00\u003c/div\u003e\n          \u003cdiv class=\"cc-role\"\u003eSacred fire — the truth that cannot be extinguished. Reserved for threat and critical states.\u003c/div\u003e\n          \u003cdiv class=\"cc-use\"\u003eThreat · Critical · Warning · Incident alert\u003c/div\u003e\n        \u003c/div\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"color-card\"\u003e\n        \u003cdiv class=\"cc-swatch\" style=\"background:#2E4057;\"\u003e\u003c/div\u003e\n        \u003cdiv class=\"cc-body\"\u003e\n          \u003cdiv class=\"cc-name\"\u003ePersepolis Dusk\u003c/div\u003e\n          \u003cdiv class=\"cc-hex\"\u003e#2E4057\u003c/div\u003e\n          \u003cdiv class=\"cc-role\"\u003eThe noise field — surrounding, present, but not the signal. The default ring cell fill.\u003c/div\u003e\n          \u003cdiv class=\"cc-use\"\u003eNoise cells · Inactive states · Borders · Dividers\u003c/div\u003e\n        \u003c/div\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"color-card\"\u003e\n        \u003cdiv class=\"cc-swatch\" style=\"background:#F2E8DA;\"\u003e\u003c/div\u003e\n        \u003cdiv class=\"cc-body\"\u003e\n          \u003cdiv class=\"cc-name\"\u003eDasht Sand\u003c/div\u003e\n          \u003cdiv class=\"cc-hex\"\u003e#F2E8DA\u003c/div\u003e\n          \u003cdiv class=\"cc-role\"\u003ePale dune of the Kavir desert — the light surface for print and document contexts.\u003c/div\u003e\n          \u003cdiv class=\"cc-use\"\u003eLight background · Paper · Print docs · Reversed text\u003c/div\u003e\n        \u003c/div\u003e\n      \u003c/div\u003e\n    \u003c/div\u003e\n\n    \u003cdiv class=\"label-row\"\u003e\u003cspan class=\"label\"\u003eDark Base Ramp\u003c/span\u003e\u003c/div\u003e\n    \u003cdiv class=\"neutral-ramp fade-up d3\"\u003e\n      \u003cdiv class=\"nr-cell\" style=\"background:#060809;\"\u003e\n        \u003cdiv class=\"nr-dot\" style=\"background:#060809; border:0.5px solid rgba(255,255,255,0.12);\"\u003e\u003c/div\u003e\n        \u003cdiv class=\"nr-label\"\u003e#060809\u003c/div\u003e\n        \u003cdiv class=\"nr-label\" style=\"color:rgba(255,255,255,0.2);\"\u003eVoid\u003c/div\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"nr-cell\" style=\"background:#0B0E10;\"\u003e\n        \u003cdiv class=\"nr-dot\" style=\"background:#0B0E10; border:0.5px solid rgba(255,255,255,0.1);\"\u003e\u003c/div\u003e\n        \u003cdiv class=\"nr-label\"\u003e#0B0E10\u003c/div\u003e\n        \u003cdiv class=\"nr-label\" style=\"color:rgba(255,255,255,0.2);\"\u003eDeep\u003c/div\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"nr-cell\" style=\"background:#0F1315;\"\u003e\n        \u003cdiv class=\"nr-dot\" style=\"background:#0F1315; border:0.5px solid rgba(255,255,255,0.1);\"\u003e\u003c/div\u003e\n        \u003cdiv class=\"nr-label\"\u003e#0F1315\u003c/div\u003e\n        \u003cdiv class=\"nr-label\" style=\"color:rgba(255,255,255,0.2);\"\u003eSurface\u003c/div\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"nr-cell\" style=\"background:#141A1D;\"\u003e\n        \u003cdiv class=\"nr-dot\" style=\"background:#141A1D; border:0.5px solid rgba(255,255,255,0.1);\"\u003e\u003c/div\u003e\n        \u003cdiv class=\"nr-label\"\u003e#141A1D\u003c/div\u003e\n        \u003cdiv class=\"nr-label\" style=\"color:rgba(255,255,255,0.2);\"\u003eRaised\u003c/div\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"nr-cell\" style=\"background:#1A2226;\"\u003e\n        \u003cdiv class=\"nr-dot\" style=\"background:#1A2226; border:0.5px solid rgba(255,255,255,0.1);\"\u003e\u003c/div\u003e\n        \u003cdiv class=\"nr-label\"\u003e#1A2226\u003c/div\u003e\n        \u003cdiv class=\"nr-label\" style=\"color:rgba(255,255,255,0.2);\"\u003eOverlay\u003c/div\u003e\n      \u003c/div\u003e\n    \u003c/div\u003e\n  \u003c/div\u003e\n\u003c/div\u003e\n\n\u003c!-- ══════════════════════════════════════\n     04 — TYPOGRAPHY\n══════════════════════════════════════ --\u003e\n\u003cdiv class=\"section\"\u003e\n  \u003cdiv class=\"container\"\u003e\n    \u003cspan class=\"eyebrow fade-up d1\"\u003e04 — Typography\u003c/span\u003e\n    \u003ch2 class=\"section-title fade-up d2\"\u003eThree-Font System\u003c/h2\u003e\n    \u003cp class=\"section-sub fade-up d3\"\u003eSpace Grotesk for command presence. IBM Plex Sans for interface clarity. JetBrains Mono for data. Together they feel operational, technical, and built for cybersecurity.\u003c/p\u003e\n    \u003cdiv class=\"rule-line\"\u003e\u003c/div\u003e\n\n    \u003cdiv class=\"type-grid fade-up d2\"\u003e\n      \u003cdiv class=\"type-panel\"\u003e\n        \u003cdiv class=\"label-row\" style=\"margin-bottom:2rem;\"\u003e\u003cspan class=\"label\"\u003eSpace Grotesk — Display \u0026 Identity\u003c/span\u003e\u003c/div\u003e\n        \u003cdiv class=\"type-specimen\"\u003e\n          \u003cdiv class=\"ts-meta\"\u003e\n            \u003cdiv class=\"ts-name\"\u003eSpace Grotesk 700 · Display\u003c/div\u003e\n            \u003cdiv class=\"ts-detail\"\u003eUsed for: Company name, hero headlines\u003c/div\u003e\n          \u003c/div\u003e\n          \u003cdiv style=\"font-family:\u0027Space Grotesk\u0027,sans-serif; font-size:3rem; font-weight:900; letter-spacing:0.04em; color:var(--t1); line-height:0.95;\"\u003eINTEL\u003cbr\u003e\u003cspan style=\"color:var(--gold);\"\u003eSIFT\u003c/span\u003e\u003c/div\u003e\n        \u003c/div\u003e\n        \u003cdiv class=\"type-specimen\"\u003e\n          \u003cdiv class=\"ts-meta\"\u003e\n            \u003cdiv class=\"ts-name\"\u003eSpace Grotesk 700 · Section Header\u003c/div\u003e\n          \u003c/div\u003e\n          \u003cdiv style=\"font-family:\u0027Space Grotesk\u0027,sans-serif; font-size:1.5rem; font-weight:700; letter-spacing:0.1em; color:var(--t1);\"\u003eIntelligence Redefined\u003c/div\u003e\n        \u003c/div\u003e\n        \u003cdiv class=\"type-specimen\"\u003e\n          \u003cdiv class=\"ts-meta\"\u003e\n            \u003cdiv class=\"ts-name\"\u003eSpace Grotesk 500 · Subheading\u003c/div\u003e\n          \u003c/div\u003e\n          \u003cdiv style=\"font-family:\u0027Space Grotesk\u0027,sans-serif; font-size:1rem; font-weight:400; letter-spacing:0.18em; color:var(--t2);\"\u003eCybersecurity Platform\u003c/div\u003e\n        \u003c/div\u003e\n      \u003c/div\u003e\n\n      \u003cdiv class=\"type-panel\"\u003e\n        \u003cdiv class=\"label-row\" style=\"margin-bottom:2rem;\"\u003e\u003cspan class=\"label\"\u003eIBM Plex Sans — Interface Narrative\u003c/span\u003e\u003c/div\u003e\n        \u003cdiv class=\"type-specimen\"\u003e\n          \u003cdiv class=\"ts-meta\"\u003e\n            \u003cdiv class=\"ts-name\"\u003eIBM Plex Sans 500 · Lead\u003c/div\u003e\n          \u003c/div\u003e\n          \u003cdiv style=\"font-family:\u0027IBM Plex Sans\u0027,sans-serif; font-size:1.5rem; font-weight:500; letter-spacing:0.01em; color:var(--t1); line-height:1.3;\"\u003e\"The pattern reveals what the noise conceals.\"\u003c/div\u003e\n        \u003c/div\u003e\n        \u003cdiv class=\"type-specimen\"\u003e\n          \u003cdiv class=\"ts-meta\"\u003e\n            \u003cdiv class=\"ts-name\"\u003eIBM Plex Sans 400 · Body\u003c/div\u003e\n          \u003c/div\u003e\n          \u003cdiv style=\"font-family:\u0027IBM Plex Sans\u0027,sans-serif; font-size:1.05rem; color:var(--t2); line-height:1.8;\"\u003eIntel Sift sifts through the noise of global intelligence to surface what is actionable, precise, and true — giving analysts the signal they need, and nothing more.\u003c/div\u003e\n        \u003c/div\u003e\n      \u003c/div\u003e\n    \u003c/div\u003e\n\n    \u003c!-- Mono specimens --\u003e\n    \u003cdiv class=\"type-panel\" style=\"background:var(--surface); border-radius:14px; border:0.5px solid var(--b1); padding:2.5rem; margin-top:2px;\"\u003e\n      \u003cdiv class=\"label-row\" style=\"margin-bottom:2rem;\"\u003e\u003cspan class=\"label\"\u003eJetBrains Mono — Data \u0026 Interface\u003c/span\u003e\u003c/div\u003e\n      \u003cdiv style=\"display:grid; grid-template-columns:1fr 1fr 1fr; gap:2rem;\"\u003e\n        \u003cdiv\u003e\n          \u003cdiv class=\"ts-meta\" style=\"margin-bottom:8px;\"\u003e\u003cdiv class=\"ts-name\"\u003eMono 500 · Labels\u003c/div\u003e\u003c/div\u003e\n          \u003cdiv style=\"font-family:\u0027JetBrains Mono\u0027,monospace; font-size:0.6rem; letter-spacing:0.3em; text-transform:uppercase; color:var(--gold);\"\u003eTHREAT · DETECTED\u003c/div\u003e\n          \u003cdiv style=\"font-family:\u0027JetBrains Mono\u0027,monospace; font-size:0.6rem; letter-spacing:0.3em; text-transform:uppercase; color:var(--teal); margin-top:6px;\"\u003eSIGNAL · VERIFIED\u003c/div\u003e\n          \u003cdiv style=\"font-family:\u0027JetBrains Mono\u0027,monospace; font-size:0.6rem; letter-spacing:0.3em; text-transform:uppercase; color:var(--flame); margin-top:6px;\"\u003eCRITICAL · ALERT\u003c/div\u003e\n        \u003c/div\u003e\n        \u003cdiv\u003e\n          \u003cdiv class=\"ts-meta\" style=\"margin-bottom:8px;\"\u003e\u003cdiv class=\"ts-name\"\u003eMono 400 · Data\u003c/div\u003e\u003c/div\u003e\n          \u003cdiv style=\"font-family:\u0027JetBrains Mono\u0027,monospace; font-size:0.72rem; color:var(--t2); line-height:1.7;\"\u003e\n            INTEL_ID: 0x4A2F\u003cbr\u003e\n            CONFIDENCE: 97.4%\u003cbr\u003e\n            SOURCE: HUMINT-03\u003cbr\u003e\n            PRIORITY: CRITICAL\n          \u003c/div\u003e\n        \u003c/div\u003e\n        \u003cdiv\u003e\n          \u003cdiv class=\"ts-meta\" style=\"margin-bottom:8px;\"\u003e\u003cdiv class=\"ts-name\"\u003eMono 300 · Timestamps\u003c/div\u003e\u003c/div\u003e\n          \u003cdiv style=\"font-family:\u0027JetBrains Mono\u0027,monospace; font-size:0.65rem; color:var(--t4); line-height:1.9;\"\u003e\n            2026.04.08 · 14:32:07\u003cbr\u003e\n            REF: IS-2026-0447\u003cbr\u003e\n            CLEARANCE: LEVEL 4\u003cbr\u003e\n            STATUS: SIFTED\n          \u003c/div\u003e\n        \u003c/div\u003e\n      \u003c/div\u003e\n    \u003c/div\u003e\n\n    \u003c!-- Type scale --\u003e\n    \u003cdiv class=\"label-row\" style=\"margin-top:2rem;\"\u003e\u003cspan class=\"label\"\u003eType Scale\u003c/span\u003e\u003c/div\u003e\n    \u003cdiv class=\"type-scale fade-up d4\" style=\"background:var(--surface); border-radius:14px; border:0.5px solid var(--b1); padding:2rem;\"\u003e\n      \u003cdiv class=\"ts-row\"\u003e\n        \u003cspan class=\"ts-size\"\u003e96\u003c/span\u003e\n        \u003cspan style=\"font-family:\u0027Space Grotesk\u0027,sans-serif; font-size:3.5rem; font-weight:900; letter-spacing:0.04em; color:var(--t1); line-height:1;\"\u003eINTEL SIFT\u003c/span\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"ts-row\"\u003e\n        \u003cspan class=\"ts-size\"\u003e48\u003c/span\u003e\n        \u003cspan style=\"font-family:\u0027Space Grotesk\u0027,sans-serif; font-size:2rem; font-weight:700; letter-spacing:0.08em; color:var(--t1);\"\u003eIntelligence Platform\u003c/span\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"ts-row\"\u003e\n        \u003cspan class=\"ts-size\"\u003e32\u003c/span\u003e\n        \u003cspan style=\"font-family:\u0027Space Grotesk\u0027,sans-serif; font-size:1.4rem; font-weight:600; letter-spacing:0.1em; color:var(--t1);\"\u003eThreat Intelligence\u003c/span\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"ts-row\"\u003e\n        \u003cspan class=\"ts-size\"\u003e24\u003c/span\u003e\n        \u003cspan style=\"font-family:\u0027IBM Plex Sans\u0027,sans-serif; font-size:1rem; font-weight:500; color:var(--t2);\"\u003eThe pattern reveals what the noise conceals.\u003c/span\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"ts-row\"\u003e\n        \u003cspan class=\"ts-size\"\u003e16\u003c/span\u003e\n        \u003cspan style=\"font-family:\u0027IBM Plex Sans\u0027,sans-serif; font-size:0.88rem; color:var(--t2); line-height:1.7;\"\u003eBody text — primary reading size for dashboards, briefings, reports, and operator-facing interfaces.\u003c/span\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"ts-row\"\u003e\n        \u003cspan class=\"ts-size\"\u003e12\u003c/span\u003e\n        \u003cspan style=\"font-family:\u0027JetBrains Mono\u0027,monospace; font-size:0.62rem; letter-spacing:0.18em; color:var(--t3); text-transform:uppercase;\"\u003eCLASSIFICATION · SOURCE · TIMESTAMP\u003c/span\u003e\n      \u003c/div\u003e\n    \u003c/div\u003e\n  \u003c/div\u003e\n\u003c/div\u003e\n\n\u003c!-- ══════════════════════════════════════\n     05 — MARK ANATOMY\n══════════════════════════════════════ --\u003e\n\u003cdiv class=\"section\"\u003e\n  \u003cdiv class=\"container\"\u003e\n    \u003cspan class=\"eyebrow fade-up d1\"\u003e05 — Mark Anatomy\u003c/span\u003e\n    \u003ch2 class=\"section-title fade-up d2\"\u003eThe Structure of Truth\u003c/h2\u003e\n    \u003cp class=\"section-sub fade-up d3\"\u003eEvery element of The Khatam carries meaning. None is decorative. Each serves the narrative of intelligence sifting.\u003c/p\u003e\n    \u003cdiv class=\"rule-line\"\u003e\u003c/div\u003e\n\n    \u003cdiv class=\"anatomy-wrap fade-up d2\"\u003e\n      \u003cdiv class=\"anatomy-diagram\"\u003e\n        \u003csvg width=\"320\" height=\"320\" viewBox=\"0 0 320 320\" fill=\"none\"\u003e\n          \u003cg transform=\"translate(160,160)\"\u003e\n            \u003c!-- Outer ring labels with leader lines --\u003e\n            \u003c!-- Center cell --\u003e\n            \u003cpolygon points=\"0,-34 29.4,-17 29.4,17 0,34 -29.4,17 -29.4,-17\" fill=\"#0B6E6E\" stroke=\"#E1B944\" stroke-width=\"1.5\"/\u003e\n            \u003c!-- Ring 1 --\u003e\n            \u003cpolygon points=\"0,-34 29.4,-17 29.4,17 0,34 -29.4,17 -29.4,-17\" fill=\"#2E4057\" stroke=\"#4A5E74\" stroke-width=\"1\" transform=\"translate(0,-64)\"/\u003e\n            \u003cpolygon points=\"0,-34 29.4,-17 29.4,17 0,34 -29.4,17 -29.4,-17\" fill=\"#7D3C98\" stroke=\"#9B4FB5\" stroke-width=\"1\" transform=\"translate(55.4,-32)\"/\u003e\n            \u003cpolygon points=\"0,-34 29.4,-17 29.4,17 0,34 -29.4,17 -29.4,-17\" fill=\"#2E4057\" stroke=\"#4A5E74\" stroke-width=\"1\" transform=\"translate(55.4,32)\"/\u003e\n            \u003cpolygon points=\"0,-34 29.4,-17 29.4,17 0,34 -29.4,17 -29.4,-17\" fill=\"#1A1A2E\" stroke=\"#2E4057\" stroke-width=\"1\" transform=\"translate(0,64)\"/\u003e\n            \u003cpolygon points=\"0,-34 29.4,-17 29.4,17 0,34 -29.4,17 -29.4,-17\" fill=\"#2E4057\" stroke=\"#4A5E74\" stroke-width=\"1\" transform=\"translate(-55.4,32)\"/\u003e\n            \u003cpolygon points=\"0,-34 29.4,-17 29.4,17 0,34 -29.4,17 -29.4,-17\" fill=\"#1A1A2E\" stroke=\"#2E4057\" stroke-width=\"1\" transform=\"translate(-55.4,-32)\"/\u003e\n            \u003c!-- Callout leader lines --\u003e\n            \u003c!-- Gold center --\u003e\n            \u003cline x1=\"10\" y1=\"-8\" x2=\"48\" y2=\"-48\" stroke=\"rgba(225,185,68,0.5)\" stroke-width=\"0.75\" stroke-dasharray=\"3 2\"/\u003e\n            \u003ccircle cx=\"48\" cy=\"-48\" r=\"3\" fill=\"#E1B944\"/\u003e\n            \u003c!-- Teal center cell --\u003e\n            \u003cline x1=\"25\" y1=\"10\" x2=\"80\" y2=\"30\" stroke=\"rgba(11,110,110,0.5)\" stroke-width=\"0.75\" stroke-dasharray=\"3 2\"/\u003e\n            \u003ccircle cx=\"80\" cy=\"30\" r=\"3\" fill=\"#0B6E6E\"/\u003e\n            \u003c!-- Violet ring --\u003e\n            \u003cline x1=\"68\" y1=\"-28\" x2=\"118\" y2=\"-58\" stroke=\"rgba(125,60,152,0.5)\" stroke-width=\"0.75\" stroke-dasharray=\"3 2\"/\u003e\n            \u003ccircle cx=\"118\" cy=\"-58\" r=\"3\" fill=\"#7D3C98\"/\u003e\n            \u003c!-- Dark noise cells --\u003e\n            \u003cline x1=\"-55\" y1=\"-32\" x2=\"-110\" y2=\"-55\" stroke=\"rgba(46,64,87,0.5)\" stroke-width=\"0.75\" stroke-dasharray=\"3 2\"/\u003e\n            \u003ccircle cx=\"-110\" cy=\"-55\" r=\"3\" fill=\"#2E4057\"/\u003e\n            \u003c!-- Deep void cells --\u003e\n            \u003cline x1=\"-40\" y1=\"52\" x2=\"-100\" y2=\"80\" stroke=\"rgba(26,26,46,0.6)\" stroke-width=\"0.75\" stroke-dasharray=\"3 2\"/\u003e\n            \u003ccircle cx=\"-100\" cy=\"80\" r=\"3\" fill=\"#1A1A2E\"/\u003e\n            \u003c!-- Bottom label --\u003e\n            \u003cline x1=\"0\" y1=\"94\" x2=\"0\" y2=\"128\" stroke=\"rgba(225,185,68,0.3)\" stroke-width=\"0.75\" stroke-dasharray=\"3 2\"/\u003e\n            \u003ccircle cx=\"0\" cy=\"128\" r=\"3\" fill=\"#E1B944\" opacity=\"0.5\"/\u003e\n          \u003c/g\u003e\n          \u003c!-- Annotation labels outside --\u003e\n          \u003ctext x=\"212\" y=\"108\" font-family=\"monospace\" font-size=\"8\" fill=\"rgba(225,185,68,0.7)\" letter-spacing=\"1\"\u003eSIGNAL NODE\u003c/text\u003e\n          \u003ctext x=\"244\" y=\"194\" font-family=\"monospace\" font-size=\"8\" fill=\"rgba(11,110,110,0.7)\" letter-spacing=\"1\"\u003eCENTER CELL\u003c/text\u003e\n          \u003ctext x=\"282\" y=\"106\" font-family=\"monospace\" font-size=\"8\" fill=\"rgba(125,60,152,0.7)\" letter-spacing=\"1\"\u003eJEWEL RING\u003c/text\u003e\n          \u003ctext x=\"8\"   y=\"108\" font-family=\"monospace\" font-size=\"8\" fill=\"rgba(46,64,87,0.7)\"   letter-spacing=\"1\"\u003eNOISE FIELD\u003c/text\u003e\n          \u003ctext x=\"14\"  y=\"245\" font-family=\"monospace\" font-size=\"8\" fill=\"rgba(26,26,46,0.6)\"   letter-spacing=\"1\"\u003eVOID CELLS\u003c/text\u003e\n          \u003ctext x=\"126\" y=\"294\" font-family=\"monospace\" font-size=\"8\" fill=\"rgba(225,185,68,0.4)\" letter-spacing=\"1\"\u003eFIELD EDGE\u003c/text\u003e\n        \u003c/svg\u003e\n      \u003c/div\u003e\n\n      \u003cdiv class=\"anatomy-callout\"\u003e\n        \u003cdiv class=\"callout-item\"\u003e\n          \u003cdiv class=\"callout-dot\" style=\"background:#E1B944;\"\u003e\u003c/div\u003e\n          \u003cdiv\u003e\n            \u003cdiv class=\"callout-title\"\u003eSignal Node — Gold #E1B944\u003c/div\u003e\n            \u003cdiv class=\"callout-desc\"\u003eThe actionable insight. The one truth in a field of noise. Center dot of the mark — always gold, always present, never changes.\u003c/div\u003e\n          \u003c/div\u003e\n        \u003c/div\u003e\n        \u003cdiv class=\"callout-item\"\u003e\n          \u003cdiv class=\"callout-dot\" style=\"background:#0B6E6E;\"\u003e\u003c/div\u003e\n          \u003cdiv\u003e\n            \u003cdiv class=\"callout-title\"\u003eCenter Cell — Qanat Teal #0B6E6E\u003c/div\u003e\n            \u003cdiv class=\"callout-desc\"\u003eThe vessel that holds the signal. Ancient Persian water channel — intelligence has been flowing through here for centuries.\u003c/div\u003e\n          \u003c/div\u003e\n        \u003c/div\u003e\n        \u003cdiv class=\"callout-item\"\u003e\n          \u003cdiv class=\"callout-dot\" style=\"background:#7D3C98;\"\u003e\u003c/div\u003e\n          \u003cdiv\u003e\n            \u003cdiv class=\"callout-title\"\u003eJewel Ring — Silk Violet #7D3C98\u003c/div\u003e\n            \u003cdiv class=\"callout-desc\"\u003eAlternating jewel-toned cells in the first ring. High-value intelligence signals — rare, precious, meaningful.\u003c/div\u003e\n          \u003c/div\u003e\n        \u003c/div\u003e\n        \u003cdiv class=\"callout-item\"\u003e\n          \u003cdiv class=\"callout-dot\" style=\"background:#2E4057;\"\u003e\u003c/div\u003e\n          \u003cdiv\u003e\n            \u003cdiv class=\"callout-title\"\u003eNoise Field — Persepolis Dusk #2E4057\u003c/div\u003e\n            \u003cdiv class=\"callout-desc\"\u003eThe surrounding data — present, dense, but not the insight. Makes the signal visible by contrast alone.\u003c/div\u003e\n          \u003c/div\u003e\n        \u003c/div\u003e\n        \u003cdiv class=\"callout-item\"\u003e\n          \u003cdiv class=\"callout-dot\" style=\"background:#1A1A2E;\"\u003e\u003c/div\u003e\n          \u003cdiv\u003e\n            \u003cdiv class=\"callout-title\"\u003eVoid Cells — Karun Midnight #1A1A2E\u003c/div\u003e\n            \u003cdiv class=\"callout-desc\"\u003eDeepest cells at the field edge. The unknown — data not yet sifted. Darkness where the grid fades to background.\u003c/div\u003e\n          \u003c/div\u003e\n        \u003c/div\u003e\n      \u003c/div\u003e\n    \u003c/div\u003e\n  \u003c/div\u003e\n\u003c/div\u003e\n\n\u003c!-- ══════════════════════════════════════\n     06 — USAGE \u0026 MISUSE\n══════════════════════════════════════ --\u003e\n\u003cdiv class=\"section\"\u003e\n  \u003cdiv class=\"container\"\u003e\n    \u003cspan class=\"eyebrow fade-up d1\"\u003e06 — Usage Rules\u003c/span\u003e\n    \u003ch2 class=\"section-title fade-up d2\"\u003eDo. Don\u0027t. Never.\u003c/h2\u003e\n    \u003cp class=\"section-sub fade-up d3\"\u003eThe gold center is sacred. The geometry is law. Everything else has rules.\u003c/p\u003e\n    \u003cdiv class=\"rule-line\"\u003e\u003c/div\u003e\n\n    \u003cdiv class=\"usage-grid fade-up d2\"\u003e\n      \u003c!-- DO --\u003e\n      \u003cdiv class=\"usage-card\"\u003e\n        \u003cdiv class=\"uc-preview\" style=\"background:#0F1315;\"\u003e\n          \u003cspan class=\"uc-tag\" style=\"background:rgba(30,132,73,0.2); color:#1E8449;\"\u003e✓ DO\u003c/span\u003e\n          \u003csvg width=\"72\" height=\"72\" viewBox=\"0 0 130 130\" fill=\"none\"\u003e\n            \u003cg transform=\"translate(65,65)\"\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#0B6E6E\" stroke=\"#E1B944\" stroke-width=\"1.2\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#2E4057\" stroke=\"#3D5166\" stroke-width=\"0.6\" transform=\"translate(0,-41.5)\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#1A1A2E\" stroke=\"#2E4057\" stroke-width=\"0.6\" transform=\"translate(35.9,-20.8)\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#2E4057\" stroke=\"#3D5166\" stroke-width=\"0.6\" transform=\"translate(35.9,20.8)\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#1A1A2E\" stroke=\"#2E4057\" stroke-width=\"0.6\" transform=\"translate(0,41.5)\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#2E4057\" stroke=\"#3D5166\" stroke-width=\"0.6\" transform=\"translate(-35.9,20.8)\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#1A1A2E\" stroke=\"#2E4057\" stroke-width=\"0.6\" transform=\"translate(-35.9,-20.8)\"/\u003e\n            \u003c/g\u003e\n          \u003c/svg\u003e\n        \u003c/div\u003e\n        \u003cdiv class=\"uc-body\"\u003e\n          \u003cdiv class=\"uc-title\" style=\"color:#1E8449;\"\u003eOn approved dark backgrounds\u003c/div\u003e\n          \u003cdiv class=\"uc-text\"\u003eUse on void, deep, or surface background values only. The jewel cells must breathe.\u003c/div\u003e\n        \u003c/div\u003e\n      \u003c/div\u003e\n\n      \u003c!-- DO 2 --\u003e\n      \u003cdiv class=\"usage-card\"\u003e\n        \u003cdiv class=\"uc-preview\" style=\"background:#F0E6D3;\"\u003e\n          \u003cspan class=\"uc-tag\" style=\"background:rgba(30,132,73,0.2); color:#1E8449;\"\u003e✓ DO\u003c/span\u003e\n          \u003csvg width=\"72\" height=\"72\" viewBox=\"0 0 130 130\" fill=\"none\"\u003e\n            \u003cg transform=\"translate(65,65)\"\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#0B6E6E\" stroke=\"#BA4A00\" stroke-width=\"1.2\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#D0ECE7\" stroke=\"#0B6E6E\" stroke-width=\"0.6\" transform=\"translate(0,-41.5)\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#EAF0F6\" stroke=\"#2E4057\" stroke-width=\"0.6\" transform=\"translate(35.9,-20.8)\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#D0ECE7\" stroke=\"#0B6E6E\" stroke-width=\"0.6\" transform=\"translate(35.9,20.8)\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#EAF0F6\" stroke=\"#2E4057\" stroke-width=\"0.6\" transform=\"translate(0,41.5)\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#D0ECE7\" stroke=\"#0B6E6E\" stroke-width=\"0.6\" transform=\"translate(-35.9,20.8)\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#EAF0F6\" stroke=\"#2E4057\" stroke-width=\"0.6\" transform=\"translate(-35.9,-20.8)\"/\u003e\n            \u003c/g\u003e\n          \u003c/svg\u003e\n        \u003c/div\u003e\n        \u003cdiv class=\"uc-body\"\u003e\n          \u003cdiv class=\"uc-title\" style=\"color:#1E8449;\"\u003eOn Dasht Sand light surface\u003c/div\u003e\n          \u003cdiv class=\"uc-text\"\u003eLight version only on approved ivory/cream surfaces. Switch to flame accent on light.\u003c/div\u003e\n        \u003c/div\u003e\n      \u003c/div\u003e\n\n      \u003c!-- DON\u0027T: rotation --\u003e\n      \u003cdiv class=\"usage-card\"\u003e\n        \u003cdiv class=\"uc-preview\" style=\"background:#0F1315;\"\u003e\n          \u003cspan class=\"uc-tag\" style=\"background:rgba(192,57,43,0.2); color:#C0392B;\"\u003e✕ DON\u0027T\u003c/span\u003e\n          \u003csvg width=\"72\" height=\"72\" viewBox=\"0 0 130 130\" fill=\"none\"\u003e\n            \u003cg transform=\"translate(65,65) rotate(22)\"\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#2E4057\" stroke=\"#3D5166\" stroke-width=\"1\" opacity=\"0.6\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#1A1A2E\" stroke=\"#2E4057\" stroke-width=\"0.6\" transform=\"translate(0,-41.5)\" opacity=\"0.5\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#2E4057\" stroke=\"#3D5166\" stroke-width=\"0.6\" transform=\"translate(35.9,-20.8)\" opacity=\"0.5\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#1A1A2E\" stroke=\"#2E4057\" stroke-width=\"0.6\" transform=\"translate(35.9,20.8)\" opacity=\"0.5\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#2E4057\" stroke=\"#3D5166\" stroke-width=\"0.6\" transform=\"translate(0,41.5)\" opacity=\"0.5\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#1A1A2E\" stroke=\"#2E4057\" stroke-width=\"0.6\" transform=\"translate(-35.9,20.8)\" opacity=\"0.5\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#2E4057\" stroke=\"#3D5166\" stroke-width=\"0.6\" transform=\"translate(-35.9,-20.8)\" opacity=\"0.5\"/\u003e\n            \u003c/g\u003e\n            \u003c!-- X overlay --\u003e\n            \u003cline x1=\"40\" y1=\"40\" x2=\"90\" y2=\"90\" stroke=\"rgba(192,57,43,0.6)\" stroke-width=\"2\"/\u003e\n            \u003cline x1=\"90\" y1=\"40\" x2=\"40\" y2=\"90\" stroke=\"rgba(192,57,43,0.6)\" stroke-width=\"2\"/\u003e\n          \u003c/svg\u003e\n        \u003c/div\u003e\n        \u003cdiv class=\"uc-body\"\u003e\n          \u003cdiv class=\"uc-title\" style=\"color:#C0392B;\"\u003eNever rotate the mark\u003c/div\u003e\n          \u003cdiv class=\"uc-text\"\u003eThe flat-bottom hexagon must always be grounded. Rotation breaks the geometry\u0027s meaning.\u003c/div\u003e\n        \u003c/div\u003e\n      \u003c/div\u003e\n\n      \u003c!-- DON\u0027T: change center --\u003e\n      \u003cdiv class=\"usage-card\"\u003e\n        \u003cdiv class=\"uc-preview\" style=\"background:#0F1315;\"\u003e\n          \u003cspan class=\"uc-tag\" style=\"background:rgba(192,57,43,0.2); color:#C0392B;\"\u003e✕ DON\u0027T\u003c/span\u003e\n          \u003csvg width=\"72\" height=\"72\" viewBox=\"0 0 130 130\" fill=\"none\"\u003e\n            \u003cg transform=\"translate(65,65)\"\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#2E4057\" stroke=\"#5D6D7E\" stroke-width=\"1\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#1A1A2E\" stroke=\"#2E4057\" stroke-width=\"0.6\" transform=\"translate(0,-41.5)\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#2E4057\" stroke=\"#3D5166\" stroke-width=\"0.6\" transform=\"translate(35.9,-20.8)\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#1A1A2E\" stroke=\"#2E4057\" stroke-width=\"0.6\" transform=\"translate(35.9,20.8)\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#2E4057\" stroke=\"#3D5166\" stroke-width=\"0.6\" transform=\"translate(0,41.5)\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#1A1A2E\" stroke=\"#2E4057\" stroke-width=\"0.6\" transform=\"translate(-35.9,20.8)\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#2E4057\" stroke=\"#3D5166\" stroke-width=\"0.6\" transform=\"translate(-35.9,-20.8)\"/\u003e\n            \u003c/g\u003e\n            \u003cline x1=\"40\" y1=\"40\" x2=\"90\" y2=\"90\" stroke=\"rgba(192,57,43,0.6)\" stroke-width=\"2\"/\u003e\n            \u003cline x1=\"90\" y1=\"40\" x2=\"40\" y2=\"90\" stroke=\"rgba(192,57,43,0.6)\" stroke-width=\"2\"/\u003e\n          \u003c/svg\u003e\n        \u003c/div\u003e\n        \u003cdiv class=\"uc-body\"\u003e\n          \u003cdiv class=\"uc-title\" style=\"color:#C0392B;\"\u003eNever grey out the signal\u003c/div\u003e\n          \u003cdiv class=\"uc-text\"\u003eThe gold center dot is the whole point. Remove the color and you remove the meaning.\u003c/div\u003e\n        \u003c/div\u003e\n      \u003c/div\u003e\n\n      \u003c!-- NEVER: mid-grey bg --\u003e\n      \u003cdiv class=\"usage-card\"\u003e\n        \u003cdiv class=\"uc-preview\" style=\"background:#6B7280;\"\u003e\n          \u003cspan class=\"uc-tag\" style=\"background:rgba(192,57,43,0.3); color:#ff6b6b;\"\u003e✕ NEVER\u003c/span\u003e\n          \u003csvg width=\"72\" height=\"72\" viewBox=\"0 0 130 130\" fill=\"none\"\u003e\n            \u003cg transform=\"translate(65,65)\"\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#0B6E6E\" stroke=\"#E1B944\" stroke-width=\"1.2\" opacity=\"0.5\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#2E4057\" stroke=\"#3D5166\" stroke-width=\"0.6\" transform=\"translate(0,-41.5)\" opacity=\"0.4\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#1A1A2E\" stroke=\"#2E4057\" stroke-width=\"0.6\" transform=\"translate(35.9,-20.8)\" opacity=\"0.4\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#2E4057\" stroke=\"#3D5166\" stroke-width=\"0.6\" transform=\"translate(35.9,20.8)\" opacity=\"0.4\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#1A1A2E\" stroke=\"#2E4057\" stroke-width=\"0.6\" transform=\"translate(0,41.5)\" opacity=\"0.4\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#2E4057\" stroke=\"#3D5166\" stroke-width=\"0.6\" transform=\"translate(-35.9,20.8)\" opacity=\"0.4\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#1A1A2E\" stroke=\"#2E4057\" stroke-width=\"0.6\" transform=\"translate(-35.9,-20.8)\" opacity=\"0.4\"/\u003e\n            \u003c/g\u003e\n            \u003cline x1=\"40\" y1=\"40\" x2=\"90\" y2=\"90\" stroke=\"rgba(255,107,107,0.8)\" stroke-width=\"2.5\"/\u003e\n            \u003cline x1=\"90\" y1=\"40\" x2=\"40\" y2=\"90\" stroke=\"rgba(255,107,107,0.8)\" stroke-width=\"2.5\"/\u003e\n          \u003c/svg\u003e\n        \u003c/div\u003e\n        \u003cdiv class=\"uc-body\"\u003e\n          \u003cdiv class=\"uc-title\" style=\"color:#C0392B;\"\u003eNever on mid-tone grey\u003c/div\u003e\n          \u003cdiv class=\"uc-text\"\u003eThe mark disappears entirely on mid-tone backgrounds. Only void-dark or sand-light — nothing in between.\u003c/div\u003e\n        \u003c/div\u003e\n      \u003c/div\u003e\n\n      \u003c!-- NEVER: stretch --\u003e\n      \u003cdiv class=\"usage-card\"\u003e\n        \u003cdiv class=\"uc-preview\" style=\"background:#0F1315;\"\u003e\n          \u003cspan class=\"uc-tag\" style=\"background:rgba(192,57,43,0.2); color:#C0392B;\"\u003e✕ NEVER\u003c/span\u003e\n          \u003csvg width=\"72\" height=\"72\" viewBox=\"0 0 130 130\" fill=\"none\"\u003e\n            \u003cg transform=\"translate(65,65) scale(1.5,0.65)\"\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#2E4057\" stroke=\"#5D6D7E\" stroke-width=\"1\" opacity=\"0.5\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#1A1A2E\" stroke=\"#2E4057\" stroke-width=\"0.6\" transform=\"translate(0,-41.5)\" opacity=\"0.4\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#2E4057\" stroke=\"#3D5166\" stroke-width=\"0.6\" transform=\"translate(35.9,-20.8)\" opacity=\"0.4\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#1A1A2E\" stroke=\"#2E4057\" stroke-width=\"0.6\" transform=\"translate(35.9,20.8)\" opacity=\"0.4\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#2E4057\" stroke=\"#3D5166\" stroke-width=\"0.6\" transform=\"translate(0,41.5)\" opacity=\"0.4\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#1A1A2E\" stroke=\"#2E4057\" stroke-width=\"0.6\" transform=\"translate(-35.9,20.8)\" opacity=\"0.4\"/\u003e\n              \u003cpolygon points=\"0,-22 19,-11 19,11 0,22 -19,11 -19,-11\" fill=\"#2E4057\" stroke=\"#3D5166\" stroke-width=\"0.6\" transform=\"translate(-35.9,-20.8)\" opacity=\"0.4\"/\u003e\n            \u003c/g\u003e\n            \u003cline x1=\"40\" y1=\"40\" x2=\"90\" y2=\"90\" stroke=\"rgba(192,57,43,0.6)\" stroke-width=\"2\"/\u003e\n            \u003cline x1=\"90\" y1=\"40\" x2=\"40\" y2=\"90\" stroke=\"rgba(192,57,43,0.6)\" stroke-width=\"2\"/\u003e\n          \u003c/svg\u003e\n        \u003c/div\u003e\n        \u003cdiv class=\"uc-body\"\u003e\n          \u003cdiv class=\"uc-title\" style=\"color:#C0392B;\"\u003eNever stretch or distort\u003c/div\u003e\n          \u003cdiv class=\"uc-text\"\u003eHexagonal geometry is mathematically precise. Any distortion destroys the Khatam\u0027s structural integrity.\u003c/div\u003e\n        \u003c/div\u003e\n      \u003c/div\u003e\n    \u003c/div\u003e\n  \u003c/div\u003e\n\u003c/div\u003e\n\n\u003c!-- ══════════════════════════════════════\n     07 — MOTION PRINCIPLES\n══════════════════════════════════════ --\u003e\n\u003cdiv class=\"section\"\u003e\n  \u003cdiv class=\"container\"\u003e\n    \u003cspan class=\"eyebrow fade-up d1\"\u003e07 — Motion\u003c/span\u003e\n    \u003ch2 class=\"section-title fade-up d2\"\u003eMotion with Purpose\u003c/h2\u003e\n    \u003cp class=\"section-sub fade-up d3\"\u003eAnimation simulates the live act of sifting — cells pulsing as data arrives, the gold node activating when truth is found. Never decorative. Always meaningful.\u003c/p\u003e\n    \u003cdiv class=\"rule-line\"\u003e\u003c/div\u003e\n\n    \u003cdiv class=\"motion-grid fade-up d2\"\u003e\n      \u003cdiv class=\"motion-card\"\u003e\n        \u003cdiv class=\"motion-icon\" style=\"background:rgba(225,185,68,0.1);\"\u003e\n          \u003csvg width=\"28\" height=\"28\" viewBox=\"0 0 28 28\" fill=\"none\"\u003e\n            \u003ccircle cx=\"14\" cy=\"14\" r=\"4\" fill=\"#E1B944\"/\u003e\n            \u003ccircle cx=\"14\" cy=\"14\" r=\"8\"  fill=\"none\" stroke=\"#E1B944\" stroke-width=\"0.75\" opacity=\"0.6\"/\u003e\n            \u003ccircle cx=\"14\" cy=\"14\" r=\"12\" fill=\"none\" stroke=\"#E1B944\" stroke-width=\"0.5\"  opacity=\"0.3\"/\u003e\n          \u003c/svg\u003e\n        \u003c/div\u003e\n        \u003cdiv class=\"motion-title\"\u003eSignal Activation\u003c/div\u003e\n        \u003cdiv class=\"motion-desc\"\u003eGold center pulses gently — a slow breathe — indicating live monitoring. Only visible when system is active.\u003c/div\u003e\n        \u003cdiv class=\"motion-spec\"\u003eDuration: 3–4s ease-in-out · Loop infinite · Scale 1 → 1.06 → 1\u003c/div\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"motion-card\"\u003e\n        \u003cdiv class=\"motion-icon\" style=\"background:rgba(11,110,110,0.1);\"\u003e\n          \u003csvg width=\"28\" height=\"28\" viewBox=\"0 0 28 28\" fill=\"none\"\u003e\n            \u003cpolygon points=\"14,3 20,7.5 20,16.5 14,21 8,16.5 8,7.5\" fill=\"none\" stroke=\"#0B6E6E\" stroke-width=\"1\"/\u003e\n            \u003cpolygon points=\"14,3 20,7.5 20,16.5 14,21 8,16.5 8,7.5\" fill=\"#0B6E6E\" opacity=\"0\" stroke-width=\"0\"\u003e\n              \u003canimate attributeName=\"opacity\" values=\"0;0.4;0\" dur=\"1.2s\" begin=\"0.3s\" repeatCount=\"1\" fill=\"freeze\"/\u003e\n            \u003c/polygon\u003e\n          \u003c/svg\u003e\n        \u003c/div\u003e\n        \u003cdiv class=\"motion-title\"\u003eCell Activation\u003c/div\u003e\n        \u003cdiv class=\"motion-desc\"\u003eWhen a new intel signal is detected, the corresponding hex cell flashes to jewel color, then settles. Conveys real-time data ingestion.\u003c/div\u003e\n        \u003cdiv class=\"motion-spec\"\u003eDuration: 0.4s out · 0.8s in · ease-out · No loop\u003c/div\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"motion-card\"\u003e\n        \u003cdiv class=\"motion-icon\" style=\"background:rgba(186,74,0,0.1);\"\u003e\n          \u003csvg width=\"28\" height=\"28\" viewBox=\"0 0 28 28\" fill=\"none\"\u003e\n            \u003cpath d=\"M14 4L24 20H4L14 4Z\" fill=\"#BA4A00\" opacity=\"0.8\"/\u003e\n            \u003ccircle cx=\"14\" cy=\"16.5\" r=\"1.2\" fill=\"#F2E8DA\"/\u003e\n            \u003cline x1=\"14\" y1=\"9\" x2=\"14\" y2=\"14.5\" stroke=\"#F2E8DA\" stroke-width=\"1.2\" stroke-linecap=\"round\"/\u003e\n          \u003c/svg\u003e\n        \u003c/div\u003e\n        \u003cdiv class=\"motion-title\"\u003eThreat Transition\u003c/div\u003e\n        \u003cdiv class=\"motion-desc\"\u003eOn threat detection, cells rapidly cascade from teal to flame. The gold signal node intensifies. Immediate, sharp, urgent — never softened.\u003c/div\u003e\n        \u003cdiv class=\"motion-spec\"\u003eDuration: 0.2s stagger per cell · ease-in · Flame #BA4A00\u003c/div\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"motion-card\"\u003e\n        \u003cdiv class=\"motion-icon\" style=\"background:rgba(46,64,87,0.2);\"\u003e\n          \u003csvg width=\"28\" height=\"28\" viewBox=\"0 0 28 28\" fill=\"none\"\u003e\n            \u003cpolygon points=\"14,3 20,7.5 20,16.5 14,21 8,16.5 8,7.5\" fill=\"#2E4057\" stroke=\"#4A5E74\" stroke-width=\"0.75\"/\u003e\n            \u003cpolygon points=\"14,3 20,7.5 20,16.5 14,21 8,16.5 8,7.5\" fill=\"#2E4057\" stroke=\"#4A5E74\" stroke-width=\"0.75\" transform=\"translate(11,0)\"/\u003e\n            \u003cpolygon points=\"14,3 20,7.5 20,16.5 14,21 8,16.5 8,7.5\" fill=\"#2E4057\" stroke=\"#4A5E74\" stroke-width=\"0.75\" transform=\"translate(22,0)\"/\u003e\n          \u003c/svg\u003e\n        \u003c/div\u003e\n        \u003cdiv class=\"motion-title\"\u003ePage Load Reveal\u003c/div\u003e\n        \u003cdiv class=\"motion-desc\"\u003eOn brand entry points, hex cells build outward from center — noise cells appear first (dark), signal cell lights last. The mark assembles in front of the viewer.\u003c/div\u003e\n        \u003cdiv class=\"motion-spec\"\u003eDuration: 0.08s stagger · translateY(16px) → 0 · opacity 0 → 1\u003c/div\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"motion-card\"\u003e\n        \u003cdiv class=\"motion-icon\" style=\"background:rgba(125,60,152,0.1);\"\u003e\n          \u003csvg width=\"28\" height=\"28\" viewBox=\"0 0 28 28\" fill=\"none\"\u003e\n            \u003cpolygon points=\"14,3 20,7.5 20,16.5 14,21 8,16.5 8,7.5\" fill=\"#7D3C98\" stroke=\"#9B4FB5\" stroke-width=\"0.75\"/\u003e\n            \u003cline x1=\"3\" y1=\"12\" x2=\"10\" y2=\"12\" stroke=\"#7D3C98\" stroke-width=\"0.75\" opacity=\"0.5\"/\u003e\n            \u003cline x1=\"18\" y1=\"12\" x2=\"25\" y2=\"12\" stroke=\"#7D3C98\" stroke-width=\"0.75\" opacity=\"0.5\"/\u003e\n          \u003c/svg\u003e\n        \u003c/div\u003e\n        \u003cdiv class=\"motion-title\"\u003eHover State\u003c/div\u003e\n        \u003cdiv class=\"motion-desc\"\u003eOn interactive marks, the hovered cell shifts to its jewel tone. Center node scales to 1.08. Communicates that the grid is live and responsive.\u003c/div\u003e\n        \u003cdiv class=\"motion-spec\"\u003eDuration: 0.3s · cubic-bezier(0.34,1.56,0.64,1) · Scale bounce\u003c/div\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"motion-card\"\u003e\n        \u003cdiv class=\"motion-icon\" style=\"background:rgba(225,185,68,0.08);\"\u003e\n          \u003csvg width=\"28\" height=\"28\" viewBox=\"0 0 28 28\" fill=\"none\"\u003e\n            \u003ccircle cx=\"14\" cy=\"14\" r=\"5\" fill=\"#E1B944\"/\u003e\n            \u003cline x1=\"14\" y1=\"4\"  x2=\"14\" y2=\"8\"  stroke=\"#E1B944\" stroke-width=\"1.2\" opacity=\"0.7\"/\u003e\n            \u003cline x1=\"14\" y1=\"20\" x2=\"14\" y2=\"24\" stroke=\"#E1B944\" stroke-width=\"1.2\" opacity=\"0.7\"/\u003e\n            \u003cline x1=\"4\"  y1=\"14\" x2=\"8\"  y2=\"14\" stroke=\"#E1B944\" stroke-width=\"1.2\" opacity=\"0.7\"/\u003e\n            \u003cline x1=\"20\" y1=\"14\" x2=\"24\" y2=\"14\" stroke=\"#E1B944\" stroke-width=\"1.2\" opacity=\"0.7\"/\u003e\n          \u003c/svg\u003e\n        \u003c/div\u003e\n        \u003cdiv class=\"motion-title\"\u003eInsight Found\u003c/div\u003e\n        \u003cdiv class=\"motion-desc\"\u003eCompletion state — when a sift completes, the gold node emits a single clean radial pulse, then holds steady. Calm, definitive, final.\u003c/div\u003e\n        \u003cdiv class=\"motion-spec\"\u003eDuration: 0.6s · Radial scale 1 → 2.5 · Opacity 1 → 0 · Once\u003c/div\u003e\n      \u003c/div\u003e\n    \u003c/div\u003e\n  \u003c/div\u003e\n\u003c/div\u003e\n\n\u003c!-- ══════════════════════════════════════\n     08 — VOICE \u0026 TONE\n══════════════════════════════════════ --\u003e\n\u003cdiv class=\"section\"\u003e\n  \u003cdiv class=\"container\"\u003e\n    \u003cspan class=\"eyebrow fade-up d1\"\u003e08 — Voice \u0026 Tone\u003c/span\u003e\n    \u003ch2 class=\"section-title fade-up d2\"\u003eHow Intel Sift Speaks\u003c/h2\u003e\n    \u003cp class=\"section-sub fade-up d3\"\u003ePrecise. Quiet confidence. Never boastful. The brand speaks the way an analyst with thirty years of field experience speaks — in facts, not flourishes.\u003c/p\u003e\n    \u003cdiv class=\"rule-line\"\u003e\u003c/div\u003e\n\n    \u003cdiv class=\"voice-grid fade-up d2\"\u003e\n      \u003cdiv class=\"voice-card\"\u003e\n        \u003cdiv class=\"voice-tag\"\u003e✓ Intel Sift says\u003c/div\u003e\n        \u003cdiv class=\"voice-example\"\u003e\"Three signals. One actionable.\"\u003c/div\u003e\n        \u003cdiv class=\"voice-note\"\u003eSHORT · FACTUAL · FINAL — the sift is done, here is the result\u003c/div\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"voice-card\"\u003e\n        \u003cdiv class=\"voice-tag\"\u003e✕ We don\u0027t say\u003c/div\u003e\n        \u003cdiv class=\"voice-example\" style=\"color:var(--t3);\"\u003e\"Leveraging cutting-edge AI to deliver best-in-class threat intelligence solutions at scale.\"\u003c/div\u003e\n        \u003cdiv class=\"voice-note\"\u003eJARGON · VAGUE · PERFORMATIVE — says nothing, sounds like everything\u003c/div\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"voice-card\"\u003e\n        \u003cdiv class=\"voice-tag\"\u003e✓ Intel Sift says\u003c/div\u003e\n        \u003cdiv class=\"voice-example\"\u003e\"The pattern was always there.\u003cbr\u003eWe just removed the noise.\"\u003c/div\u003e\n        \u003cdiv class=\"voice-note\"\u003eHUMBLE CONFIDENCE · past tense · implies expertise without stating it\u003c/div\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"voice-card\"\u003e\n        \u003cdiv class=\"voice-tag\"\u003e✕ We don\u0027t say\u003c/div\u003e\n        \u003cdiv class=\"voice-example\" style=\"color:var(--t3);\"\u003e\"We\u0027re revolutionizing how organizations approach cybersecurity intelligence gathering and analysis.\"\u003c/div\u003e\n        \u003cdiv class=\"voice-note\"\u003eHYPERBOLE · GENERIC · FORGETTABLE — every company in this space says this\u003c/div\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"voice-card\"\u003e\n        \u003cdiv class=\"voice-tag\"\u003e✓ Intel Sift says\u003c/div\u003e\n        \u003cdiv class=\"voice-example\"\u003e\"Sifted. Sourced. Ready to act.\"\u003c/div\u003e\n        \u003cdiv class=\"voice-note\"\u003eSEQUENTIAL · ACTION-ORIENTED · each word is a completed step\u003c/div\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"voice-card\"\u003e\n        \u003cdiv class=\"voice-tag\"\u003eVoice attributes\u003c/div\u003e\n        \u003cdiv style=\"display:flex; flex-wrap:wrap; gap:8px; margin-top:0.5rem;\"\u003e\n          \u003cspan class=\"badge\" style=\"background:rgba(225,185,68,0.1); color:#E1B944; border:0.5px solid rgba(225,185,68,0.3);\"\u003ePrecise\u003c/span\u003e\n          \u003cspan class=\"badge\" style=\"background:rgba(11,110,110,0.1); color:#0B6E6E; border:0.5px solid rgba(11,110,110,0.3);\"\u003eQuiet authority\u003c/span\u003e\n          \u003cspan class=\"badge\" style=\"background:rgba(125,60,152,0.1); color:#7D3C98; border:0.5px solid rgba(125,60,152,0.3);\"\u003eCulturally rooted\u003c/span\u003e\n          \u003cspan class=\"badge\" style=\"background:rgba(46,64,87,0.2); color:var(--t2); border:0.5px solid rgba(46,64,87,0.4);\"\u003eNever jargon\u003c/span\u003e\n          \u003cspan class=\"badge\" style=\"background:rgba(186,74,0,0.1); color:#BA4A00; border:0.5px solid rgba(186,74,0,0.3);\"\u003eUrgent when needed\u003c/span\u003e\n          \u003cspan class=\"badge\" style=\"background:rgba(234,224,213,0.06); color:var(--t2); border:0.5px solid var(--b2);\"\u003eHistorically aware\u003c/span\u003e\n        \u003c/div\u003e\n      \u003c/div\u003e\n    \u003c/div\u003e\n  \u003c/div\u003e\n\u003c/div\u003e\n\n\u003c!-- ══════════════════════════════════════\n     FINAL MARK\n══════════════════════════════════════ --\u003e\n\u003cdiv class=\"section\" style=\"border-bottom:none; padding:8rem 0;\"\u003e\n  \u003cdiv class=\"container\" style=\"text-align:center;\"\u003e\n    \u003cdiv style=\"display:inline-block; position:relative; margin-bottom:2.5rem;\"\u003e\n      \u003cdiv style=\"position:absolute; inset:-60px; background:radial-gradient(ellipse 60% 60% at 50% 50%, rgba(225,185,68,0.08) 0%, transparent 70%); pointer-events:none;\"\u003e\u003c/div\u003e\n      \u003csvg width=\"160\" height=\"160\" viewBox=\"0 0 200 200\" fill=\"none\"\u003e\n        \u003cg transform=\"translate(100,100)\"\u003e\n          \u003cpolygon points=\"0,-28 24.2,-14 24.2,14 0,28 -24.2,14 -24.2,-14\" fill=\"#0B6E6E\" stroke=\"#E1B944\" stroke-width=\"1.5\"/\u003e\n          \u003cpolygon points=\"0,-28 24.2,-14 24.2,14 0,28 -24.2,14 -24.2,-14\" fill=\"#2E4057\" stroke=\"#3D5166\" stroke-width=\"0.75\" transform=\"translate(0,-52.8)\"/\u003e\n          \u003cpolygon points=\"0,-28 24.2,-14 24.2,14 0,28 -24.2,14 -24.2,-14\" fill=\"#7D3C98\" stroke=\"#9B4FB5\" stroke-width=\"0.75\" transform=\"translate(45.7,-26.4)\"/\u003e\n          \u003cpolygon points=\"0,-28 24.2,-14 24.2,14 0,28 -24.2,14 -24.2,-14\" fill=\"#2E4057\" stroke=\"#3D5166\" stroke-width=\"0.75\" transform=\"translate(45.7,26.4)\"/\u003e\n          \u003cpolygon points=\"0,-28 24.2,-14 24.2,14 0,28 -24.2,14 -24.2,-14\" fill=\"#1A1A2E\" stroke=\"#2E4057\" stroke-width=\"0.75\" transform=\"translate(0,52.8)\"/\u003e\n          \u003cpolygon points=\"0,-28 24.2,-14 24.2,14 0,28 -24.2,14 -24.2,-14\" fill=\"#2E4057\" stroke=\"#3D5166\" stroke-width=\"0.75\" transform=\"translate(-45.7,26.4)\"/\u003e\n          \u003cpolygon points=\"0,-28 24.2,-14 24.2,14 0,28 -24.2,14 -24.2,-14\" fill=\"#1A1A2E\" stroke=\"#2E4057\" stroke-width=\"0.75\" transform=\"translate(-45.7,-26.4)\"/\u003e\n        \u003c/g\u003e\n      \u003c/svg\u003e\n    \u003c/div\u003e\n    \u003cdiv style=\"font-family:\u0027Space Grotesk\u0027,sans-serif; font-size:2.2rem; font-weight:700; letter-spacing:0.18em; color:var(--t1);\"\u003eINTEL \u003cspan style=\"color:var(--gold);\"\u003eSIFT\u003c/span\u003e\u003c/div\u003e\n    \u003cdiv style=\"font-family:\u0027JetBrains Mono\u0027,monospace; font-size:0.5rem; letter-spacing:0.42em; color:var(--teal); margin-top:10px; text-transform:uppercase; opacity:0.7;\"\u003eIntelligence · Filtered · Actionable\u003c/div\u003e\n    \u003cdiv style=\"font-family:\u0027IBM Plex Sans\u0027,sans-serif; font-size:0.92rem; font-weight:500; color:var(--t3); margin-top:18px; letter-spacing:0.06em;\"\u003eThe pattern reveals what the noise conceals.\u003c/div\u003e\n    \u003cdiv style=\"margin-top:2.5rem; font-family:\u0027JetBrains Mono\u0027,monospace; font-size:0.46rem; letter-spacing:0.22em; color:var(--t4); text-transform:uppercase;\"\u003eBrand Identity System · 2026 · Version 1.0\u003c/div\u003e\n  \u003c/div\u003e\n\u003c/div\u003e\n\n\u003c/div\u003e\u003c!-- /page --\u003e";
+const BRAND_IDENTITY_SCRIPT = "(function () {\n  const mark = document.querySelector(\u0027.cover-mark\u0027);\n  const ring = document.querySelector(\u0027.orbit-logo .orbit-ring\u0027);\n  if (!mark || !ring) return;\n\n  let rafId = null;\n  let angle = 0;\n  let targetAngle = 0;\n\n  function render() {\n    angle += (targetAngle - angle) * 0.12;\n\n    if (Math.abs(targetAngle - angle) \u003c 0.01) {\n      angle = targetAngle;\n    }\n\n    ring.setAttribute(\u0027transform\u0027, \u0027rotate(\u0027 + angle.toFixed(2) + \u0027)\u0027);\n\n    if (Math.abs(targetAngle - angle) \u003e 0.01) {\n      rafId = requestAnimationFrame(render);\n    } else {\n      rafId = null;\n    }\n  }\n\n  function startAnimation() {\n    targetAngle += 360; // clockwise orbit\n    if (!rafId) {\n      rafId = requestAnimationFrame(render);\n    }\n  }\n\n  function returnToOrigin() {\n    targetAngle = 0;\n    if (!rafId) {\n      rafId = requestAnimationFrame(render);\n    }\n  }\n\n  mark.addEventListener(\u0027mouseenter\u0027, startAnimation);\n  mark.addEventListener(\u0027mouseleave\u0027, returnToOrigin);\n})();";
+let identitySystemMounted = false;
+
+function initializeIdentitySystem() {
+  if (identitySystemMounted) return;
+  const host = document.getElementById('identityHost');
+  if (!host) return;
+
+  const shadow = host.attachShadow({ mode: 'open' });
+  shadow.innerHTML = '<style>' + BRAND_IDENTITY_CSS + '</style>' + BRAND_IDENTITY_MARKUP;
+
+  const mark = shadow.querySelector('.cover-mark');
+  const ring = shadow.querySelector('.orbit-logo .orbit-ring');
+  if (mark && ring) {
+    let rafId = null;
+    let angle = 0;
+    let targetAngle = 0;
+
+    function render() {
+      angle += (targetAngle - angle) * 0.12;
+
+      if (Math.abs(targetAngle - angle) < 0.01) {
+        angle = targetAngle;
+      }
+
+      ring.setAttribute('transform', 'rotate(' + angle.toFixed(2) + ')');
+
+      if (Math.abs(targetAngle - angle) > 0.01) {
+        rafId = requestAnimationFrame(render);
+      } else {
+        rafId = null;
+      }
+    }
+
+    function startAnimation() {
+      targetAngle += 360;
+      if (!rafId) {
+        rafId = requestAnimationFrame(render);
+      }
+    }
+
+    function returnToOrigin() {
+      targetAngle = 0;
+      if (!rafId) {
+        rafId = requestAnimationFrame(render);
+      }
+    }
+
+    mark.addEventListener('mouseenter', startAnimation);
+    mark.addEventListener('mouseleave', returnToOrigin);
+  }
+
+  identitySystemMounted = true;
+}
+
+function buildGrid() {
+  if (built) return;
+  built = true;
+  const wrap = document.getElementById('hexGrid');
+  wrap.innerHTML = '';
+  const totalW = COLS * HEX_W * 0.75 + HEX_W * 0.25 + 10;
+  const totalH = ROWS * HEX_H + HEX_H * 0.5 + 10;
+  wrap.style.width  = totalW  + 'px';
+  wrap.style.height = totalH + 'px';
+
+  const centerRow = Math.floor(ROWS/2), centerCol = Math.floor(COLS/2);
+
+  for (let r=0; r<ROWS; r++) {
+    for (let c=0; c<COLS; c++) {
+      const isCenter = r===centerRow && c===centerCol;
+      const x = c * HEX_W * 0.75;
+      const y = r * HEX_H + (c%2 ? HEX_H*0.5 : 0);
+      const cell = document.createElement('div');
+      cell.className = 'hex-cell' + (isCenter ? ' signal' : '');
+      cell.style.left = x + 'px';
+      cell.style.top  = y + 'px';
+      cell.style.width  = HEX_W + 'px';
+      cell.style.height = HEX_H + 'px';
+      if (isCenter) {
+        cell.style.background = COLORS.hot;
+        cell.dataset.state = 'center';
+      } else {
+        const nc = COLORS.noise[Math.floor(Math.random()*COLORS.noise.length)];
+        cell.style.background = nc;
+        cell.dataset.state = 'noise';
+      }
+      cell.dataset.row = r; cell.dataset.col = c;
+      cell.addEventListener('click', function() { activateCell(this); });
+      wrap.appendChild(cell);
+    }
+  }
+  startPulse();
+}
+
+function activateCell(cell) {
+  if (cell.dataset.state === 'center') return;
+  cell.style.background = COLORS.hot;
+  cell.dataset.state = 'signal';
+  cell.classList.add('active-cell');
+  cell.textContent = '●';
+  setTimeout(() => {
+    if (cell.dataset.state !== 'center') {
+      const sc = COLORS.signal[Math.floor(Math.random()*COLORS.signal.length)];
+      cell.style.background = sc;
+      cell.dataset.state = 'signal';
+      cell.classList.remove('active-cell');
+      cell.textContent = '';
+    }
+  }, 900);
+}
+
+function startPulse() {
+  if (intervalId) clearInterval(intervalId);
+  intervalId = setInterval(() => {
+    const cells = document.querySelectorAll('#hexGrid .hex-cell:not([data-state="center"])');
+    if (!cells.length) return;
+    const pick = cells[Math.floor(Math.random()*cells.length)];
+    activateCell(pick);
+  }, speed);
+}
+
+function setSpeed(s) {
+  speed = s;
+  document.querySelectorAll('.controls button').forEach(b => b.classList.remove('active-btn'));
+  const map = {3000:'btn-slow',1400:'btn-med',600:'btn-fast'};
+  if (map[s]) document.getElementById(map[s]).classList.add('active-btn');
+  if (built) startPulse();
+}
+
+function resetGrid() {
+  built = false;
+  if (intervalId) clearInterval(intervalId);
+  buildGrid();
+}
+</script>
+</body>
+</html>
+
+
+
+
